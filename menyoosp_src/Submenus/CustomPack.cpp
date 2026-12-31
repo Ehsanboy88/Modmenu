@@ -547,6 +547,7 @@ namespace sub
 			AddTitle("Custom Pack");
 			AddOption("Vehicle Mod (23 Custom Cars)", null, nullFunc, SUB::CUSTOM_PACK_CARS);
 			AddOption("Vehicle Fun (10 Beach Specials)", null, nullFunc, SUB::CUSTOM_PACK_FUN);
+			AddOption("Saved Vehicles (Save / Load)", null, nullFunc, SUB::VEHICLE_SAVER);
 			AddOption("All Vehicle Categories (Beach Order)", null, nullFunc, SUB::SPAWNVEHICLE);
 			AddOption("Money & Unlocks", null, nullFunc, SUB::CUSTOM_PACK_MONEY);
 			AddOption("World, IPLs & Ramps", null, nullFunc, SUB::CUSTOM_PACK_WORLD);

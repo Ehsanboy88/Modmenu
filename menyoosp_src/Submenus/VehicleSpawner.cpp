@@ -40,6 +40,8 @@
 
 #include <Shlwapi.h> //PathIsDirectory
 // #pragma comment(lib, "Shlwapi.lib")
+#include <algorithm>
+#include <cstdio>
 #include <string>
 #include <vector>
 #include <pugixml/src/pugixml.hpp>
@@ -922,6 +924,7 @@ namespace sub
 		// Exact BeachMenu157 (IMG_1369) order + RaiDougie packs
 		AddOption("Vehicle Mod (23 Custom Cars)", null, nullFunc, SUB::CUSTOM_PACK_CARS);
 		AddOption("Vehicle Fun (10 Beach Specials)", null, nullFunc, SUB::CUSTOM_PACK_FUN);
+		AddOption("Saved Vehicles (Save / Load)", null, nullFunc, SUB::VEHICLE_SAVER);
 		AddCuratedPack_("Vehicle Arena (All 34)", 5);
 		AddvcatOption_("Vehicle Sport", SPORT);
 		AddvcatOption_("Vehicle Super", SUPER);
@@ -2151,6 +2154,7 @@ namespace sub
 			{
 				ige::myLog << ige::LogType::LOG_ERROR << "Unable to load vehicle file " << filePath;
 				Game::Print::PrintBottomCentre("~r~Error:~s~ Unable to load file.");
+				return;
 			}
 
 			GTAentity myPed = PLAYER_PED_ID();
@@ -2263,22 +2267,29 @@ namespace sub
 			auto nodeVehicleModExtras = nodeVehicleStuff.child("ModExtras");
 			for (auto nodeVehicleModExtrasObject = nodeVehicleModExtras.first_child(); nodeVehicleModExtrasObject; nodeVehicleModExtrasObject = nodeVehicleModExtrasObject.next_sibling())
 			{
-				ev.ExtraOn_set(stoi(std::string(nodeVehicleModExtrasObject.name()).substr(1)), nodeVehicleModExtrasObject.text().as_bool());
+				const char* eName = nodeVehicleModExtrasObject.name();
+				if (eName && eName[0] && eName[1])
+					ev.ExtraOn_set(atoi(eName + 1), nodeVehicleModExtrasObject.text().as_bool());
 			}
 
 			// Mods (customisations)
 			auto nodeVehicleMods = nodeVehicleStuff.child("Mods");
 			for (auto nodeVehicleModsObject = nodeVehicleMods.first_child(); nodeVehicleModsObject; nodeVehicleModsObject = nodeVehicleModsObject.next_sibling())
 			{
-				int modType = stoi(std::string(nodeVehicleModsObject.name()).substr(1));
+				const char* mName = nodeVehicleModsObject.name();
+				if (!mName || !mName[0] || !mName[1]) continue;
+				int modType = atoi(mName + 1);
 				std::string modValueStr = nodeVehicleModsObject.text().as_string();
-				if (modValueStr.find(",") == std::string::npos) // isToggleable
+				size_t commaPos = modValueStr.find(",");
+				if (commaPos == std::string::npos) // isToggleable
 				{
 					ev.ToggleMod(modType, nodeVehicleModsObject.text().as_bool());
 				}
 				else
 				{
-					ev.SetMod(modType, stoi(modValueStr.substr(0, modValueStr.find(","))), stoi(modValueStr.substr(modValueStr.find(",") + 1)));
+					int modIdx = atoi(modValueStr.substr(0, commaPos).c_str());
+					int modVar = atoi(modValueStr.substr(commaPos + 1).c_str());
+					ev.SetMod(modType, modIdx, modVar);
 				}
 			}
 
@@ -2517,6 +2528,176 @@ namespace sub
 			return 0;
 		}
 
+		static bool s_vehSaverCacheDirty = true;
+		static std::string s_vehSaverCachedDir;
+		static DWORD s_vehSaverLastRefreshTick = 0;
+		static std::vector<std::string> s_vehSaverFolders;
+		static std::vector<std::string> s_vehSaverFiles;
+
+		static bool VehSaver_IsXmlFilename(const std::string& name)
+		{
+			if (name.length() <= 4) return false;
+			std::string tail = name.substr(name.length() - 4);
+			for (char& c : tail) c = (char)tolower((unsigned char)c);
+			return tail == ".xml";
+		}
+
+		static std::string VehSaver_StripXmlExt(const std::string& name)
+		{
+			if (VehSaver_IsXmlFilename(name)) return name.substr(0, name.length() - 4);
+			return name;
+		}
+
+		static void VehSaver_PushUnique(std::vector<std::string>& vec, const std::string& item)
+		{
+			if (item.empty()) return;
+			for (const auto& existing : vec)
+			{
+				if (existing == item) return;
+			}
+			vec.push_back(item);
+		}
+
+		static std::string VehSaver_IndexPath(const std::string& dir)
+		{
+			return dir + "/_saved_index.txt";
+		}
+
+		static std::vector<std::string> VehSaver_LoadIndex(const std::string& dir)
+		{
+			std::vector<std::string> out;
+			FILE* fp = fopen(VehSaver_IndexPath(dir).c_str(), "rb");
+			if (!fp) return out;
+			char line[256];
+			while (fgets(line, sizeof(line), fp))
+			{
+				size_t len = strlen(line);
+				while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r' || line[len - 1] == ' '))
+					line[--len] = '\0';
+				if (len > 0)
+				{
+					std::string clean = VehSaver_StripXmlExt(std::string(line));
+					VehSaver_PushUnique(out, clean);
+				}
+			}
+			fclose(fp);
+			return out;
+		}
+
+		static void VehSaver_SaveIndex(const std::string& dir, const std::vector<std::string>& names)
+		{
+			FILE* fp = fopen(VehSaver_IndexPath(dir).c_str(), "wb");
+			if (!fp) return;
+			for (const auto& n : names)
+			{
+				if (!n.empty())
+					fprintf(fp, "%s\n", n.c_str());
+			}
+			fclose(fp);
+		}
+
+		static void VehSaver_IndexAdd(const std::string& dir, const std::string& cleanName)
+		{
+			std::vector<std::string> names = VehSaver_LoadIndex(dir);
+			VehSaver_PushUnique(names, VehSaver_StripXmlExt(cleanName));
+			VehSaver_SaveIndex(dir, names);
+			s_vehSaverCacheDirty = true;
+		}
+
+		static void VehSaver_IndexRemove(const std::string& dir, const std::string& cleanName)
+		{
+			std::string target = VehSaver_StripXmlExt(cleanName);
+			std::vector<std::string> names = VehSaver_LoadIndex(dir);
+			names.erase(std::remove(names.begin(), names.end(), target), names.end());
+			VehSaver_SaveIndex(dir, names);
+			s_vehSaverCacheDirty = true;
+		}
+
+		struct VehSaverDirCtx
+		{
+			std::vector<std::string>* folders;
+			std::vector<std::string>* files;
+		};
+
+		static void VehSaver_OnDirEntry(const char* name, int is_dir, void* ctxPtr)
+		{
+			if (!name || !name[0] || name[0] == '.' || name[0] == ',') return;
+			VehSaverDirCtx* ctx = (VehSaverDirCtx*)ctxPtr;
+			std::string s(name);
+			if (is_dir)
+			{
+				VehSaver_PushUnique(*ctx->folders, s);
+			}
+			else if (VehSaver_IsXmlFilename(s))
+			{
+				VehSaver_PushUnique(*ctx->files, VehSaver_StripXmlExt(s));
+			}
+		}
+
+		static void VehSaver_RefreshCache(const std::string& dir)
+		{
+			s_vehSaverFolders.clear();
+			s_vehSaverFiles.clear();
+
+			CreateDirectoryA(GetPathffA(Pathff::Main, false).c_str(), NULL);
+			CreateDirectoryA(GetPathffA(Pathff::Vehicle, false).c_str(), NULL);
+			CreateDirectoryA(dir.c_str(), NULL);
+
+			VehSaverDirCtx ctx{ &s_vehSaverFolders, &s_vehSaverFiles };
+#ifdef __PS4__
+			int rc = ps4_list_dir(dir.c_str(), VehSaver_OnDirEntry, &ctx);
+			if (rc < 0)
+#endif
+			{
+				DIR* dir_point = opendir(dir.c_str());
+				if (dir_point)
+				{
+					dirent* entry = readdir(dir_point);
+					while (entry)
+					{
+						std::string fn = entry->d_name;
+						if (!fn.empty() && fn.front() != '.' && fn.front() != ',')
+						{
+							bool isFolder = PathIsDirectoryA((dir + "/" + fn).c_str()) != 0;
+							if (isFolder) VehSaver_PushUnique(s_vehSaverFolders, fn);
+							else if (VehSaver_IsXmlFilename(fn)) VehSaver_PushUnique(s_vehSaverFiles, VehSaver_StripXmlExt(fn));
+						}
+						entry = readdir(dir_point);
+					}
+					closedir(dir_point);
+				}
+			}
+
+			// Always merge plain-text index so saved vehicles appear even if directory listing quirks occur
+			std::vector<std::string> idx = VehSaver_LoadIndex(dir);
+			bool idxChanged = false;
+			std::vector<std::string> validIdx;
+			for (const auto& baseName : idx)
+			{
+				std::string fullXml = dir + "/" + baseName + ".xml";
+				FILE* chk = fopen(fullXml.c_str(), "rb");
+				if (chk)
+				{
+					fclose(chk);
+					VehSaver_PushUnique(s_vehSaverFiles, baseName);
+					VehSaver_PushUnique(validIdx, baseName);
+				}
+				else
+				{
+					idxChanged = true;
+				}
+			}
+			if (idxChanged)
+				VehSaver_SaveIndex(dir, validIdx);
+
+			std::sort(s_vehSaverFolders.begin(), s_vehSaverFolders.end());
+			std::sort(s_vehSaverFiles.begin(), s_vehSaverFiles.end());
+
+			s_vehSaverCachedDir = dir;
+			s_vehSaverLastRefreshTick = GetTickCount();
+			s_vehSaverCacheDirty = false;
+		}
+
 		void Sub_VehSaver()
 		{
 			auto& _searchStr = dict2;
@@ -2527,10 +2708,22 @@ namespace sub
 			auto vehicle = GET_VEHICLE_PED_IS_USING(ped);
 			bool isPedInVeh = IS_PED_IN_ANY_VEHICLE(ped, 0) || IS_PED_SITTING_IN_ANY_VEHICLE(ped);
 
-			bool save2 = false, bCreateFolderPressed = false, savecarvar = false;
-			std::vector<std::string> vfilnames;
+			bool save2 = false, bCreateFolderPressed = false, bRefreshPressed = false, savecarvar = false;
+
+			const std::string rootVehDir = GetPathffA(Pathff::Vehicle, false);
+			if (_dir.empty() || _dir.rfind(rootVehDir, 0) != 0) _dir = rootVehDir;
+
+			DWORD nowTick = GetTickCount();
+			if (s_vehSaverCacheDirty || s_vehSaverCachedDir != _dir || (nowTick - s_vehSaverLastRefreshTick) > 3000U)
+			{
+				VehSaver_RefreshCache(_dir);
+			}
 
 			AddTitle("Saved Vehicles");
+
+			AddOption("Save Current Vehicle", save2);
+			AddOption("Create New Folder", bCreateFolderPressed);
+			AddOption("Refresh Saved List", bRefreshPressed);
 
 			bool persistentAttachments_plus = 0, persistentAttachments_minus = 0;
 			AddTexter("AddAttachmentsToSpoonerDB", _persistentAttachmentsTexterIndex, std::vector<std::string>{"FileDecides", "ForceOff", "ForceOn"}, null, persistentAttachments_plus, persistentAttachments_minus);
@@ -2542,36 +2735,7 @@ namespace sub
 			if (driverVisi_plus) { if (_driverVisibilityTexterIndex < 3) _driverVisibilityTexterIndex++; }
 			if (driverVisi_minus) { if (_driverVisibilityTexterIndex > 0) _driverVisibilityTexterIndex--; }
 
-
-			AddOption("Save Current Vehicle", save2);
-
-			//AddOption("Store CarVariations", savecarvar);
-
-			AddOption("Create New Folder", bCreateFolderPressed);
-
-			//get_all_filenames_with_extension(GetPathffA(Pathff::Vehicle, false), ".xml", vfilnames, false);
-			const std::string rootVehDir = GetPathffA(Pathff::Vehicle, false);
-			if (_dir.empty()) _dir = rootVehDir;
-			DIR* dir_point = opendir(_dir.c_str());
-			if (!dir_point)
-			{
-				CreateDirectoryA(GetPathffA(Pathff::Main, false).c_str(), NULL);
-				CreateDirectoryA(rootVehDir.c_str(), NULL);
-				CreateDirectoryA(_dir.c_str(), NULL);
-				dir_point = opendir(_dir.c_str());
-			}
-			if (dir_point)
-			{
-				dirent* entry = readdir(dir_point);
-				while (entry)
-				{
-					vfilnames.push_back(entry->d_name);
-					entry = readdir(dir_point);
-				}
-				closedir(dir_point);
-			}
-
-			AddBreak("---Found Files---");
+			AddBreak("--- Saved Cars (" + std::to_string(s_vehSaverFiles.size()) + ") ---");
 
 			if (_dir != rootVehDir && _dir.size() > rootVehDir.size())
 			{
@@ -2583,60 +2747,61 @@ namespace sub
 						_dir = _dir.substr(0, slash);
 					else
 						_dir = rootVehDir;
-					Menu::currentop = 6;
+					s_vehSaverCacheDirty = true;
+					Menu::currentop = 1;
 				}
 			}
 
-			if (!vfilnames.empty())
+			if (s_vehSaverFolders.empty() && s_vehSaverFiles.empty())
+			{
+				bool dummy = false;
+				AddOption("(No saved cars yet - tap Save above)", dummy);
+			}
+			else
 			{
 				bool bSearchPressed = false;
 				AddOption(_searchStr.empty() ? "SEARCH" : _searchStr, bSearchPressed, nullFunc, -1, true); if (bSearchPressed)
 				{
 					_searchStr = Game::InputBox(_searchStr, 126U, "SEARCH", boost::to_lower_copy(_searchStr));
 					boost::to_upper(_searchStr);
-					//OnscreenKeyboard::State::Set(OnscreenKeyboard::Purpose::SearchToUpper, _searchStr, 126U, std::string(), _searchStr);
-					//OnscreenKeyboard::State::arg1._ptr = reinterpret_cast<void*>(&_searchStr);
 				}
 
-				for (auto& filname : vfilnames)
+				for (auto& folderName : s_vehSaverFolders)
 				{
-					if (filname.empty() || filname.front() == '.' || filname.front() == ',')
-						continue;
-					if (!_searchStr.empty()) { if (boost::to_upper_copy(filname).find(_searchStr) == std::string::npos) continue; }
-
-					bool isFolder = PathIsDirectoryA((_dir + "/" + filname).c_str()) != 0;
-					bool isXml = filname.length() > 4 && filname.rfind(".xml") == filname.length() - 4;
-					TICKOL icon = TICKOL::NONE;
-					if (isFolder) icon = TICKOL::ARROWRIGHT;
-					else if (isXml) icon = TICKOL::TICK2;
-					bool bFilePressed = false;
-
-					if (isFolder)
+					if (!_searchStr.empty()) { if (boost::to_upper_copy(folderName).find(_searchStr) == std::string::npos) continue; }
+					bool bFolderPressed = false;
+					AddTickol(folderName + " >>>", true, bFolderPressed, bFolderPressed, TICKOL::ARROWRIGHT, TICKOL::NONE); if (bFolderPressed)
 					{
-						AddTickol(filname + " >>>", true, bFilePressed, bFilePressed, icon, TICKOL::NONE); if (bFilePressed)
-						{
-							_dir = _dir + "/" + filname;
-							Menu::currentop = 6;
-						}
-
-						if (Menu::printingop == *Menu::currentopATM && !bFilePressed)
-						{
-							if (FolderPreviewBmps_catind::bFolderBmpsEnabled)
-								FolderPreviewBmps_catind::DrawBmp(_dir + "/" + filname);
-						}
+						_dir = _dir + "/" + folderName;
+						s_vehSaverCacheDirty = true;
+						Menu::currentop = 1;
+						return;
 					}
-					else if (isXml)
+					if (Menu::printingop == *Menu::currentopATM && !bFolderPressed)
 					{
-						AddTickol(filname, true, bFilePressed, bFilePressed, icon, TICKOL::NONE); if (bFilePressed)
-						{
-							_name = filname.substr(0, filname.rfind('.'));
-							Menu::SetSub_delayed = SUB::VEHICLE_SAVER_INITEM;
-							return;
-						}
+						if (FolderPreviewBmps_catind::bFolderBmpsEnabled)
+							FolderPreviewBmps_catind::DrawBmp(_dir + "/" + folderName);
+					}
+				}
+
+				for (auto& baseName : s_vehSaverFiles)
+				{
+					if (!_searchStr.empty()) { if (boost::to_upper_copy(baseName).find(_searchStr) == std::string::npos) continue; }
+					bool bFilePressed = false;
+					AddTickol(baseName, true, bFilePressed, bFilePressed, TICKOL::TICK2, TICKOL::NONE); if (bFilePressed)
+					{
+						_name = baseName;
+						Menu::SetSub_delayed = SUB::VEHICLE_SAVER_INITEM;
+						return;
 					}
 				}
 			}
 
+			if (bRefreshPressed)
+			{
+				VehSaver_RefreshCache(_dir);
+				Game::Print::PrintBottomLeft("Found ~b~" + std::to_string(s_vehSaverFiles.size()) + "~s~ saved car(s).");
+			}
 
 			if (save2)
 			{
@@ -2654,22 +2819,21 @@ namespace sub
 						cleanName.pop_back();
 					while (!cleanName.empty() && cleanName.front() == ' ')
 						cleanName.erase(cleanName.begin());
-					if (cleanName.size() > 4)
-					{
-						std::string tail = cleanName.substr(cleanName.size() - 4);
-						if (tail == ".xml" || tail == ".XML")
-							cleanName.erase(cleanName.size() - 4);
-					}
+					cleanName = VehSaver_StripXmlExt(cleanName);
 					if (!cleanName.empty())
 					{
 						CreateDirectoryA(_dir.c_str(), NULL);
-						VehSaver_SaveToFile(_dir + "/" + cleanName + ".xml", vehicle);
+						std::string outPath = _dir + "/" + cleanName + ".xml";
+						VehSaver_SaveToFile(outPath, vehicle);
+						if (does_file_exist(outPath))
+						{
+							VehSaver_IndexAdd(_dir, cleanName);
+							VehSaver_RefreshCache(_dir);
+							Game::Print::PrintBottomLeft("Saved ~b~" + cleanName + "~s~ in list below.");
+						}
 					}
 					else
 						Game::Print::PrintError_InvalidInput();
-					//OnscreenKeyboard::State::Set(OnscreenKeyboard::Purpose::SaveVehicleToFile, std::string(), 28U, "Enter file name:");
-					//OnscreenKeyboard::State::arg1._int = vehicle;
-					//OnscreenKeyboard::State::arg2._ptr = reinterpret_cast<void*>(&_dir);
 				}
 				else
 				{
@@ -2703,7 +2867,8 @@ namespace sub
 						GetLastError() == ERROR_ALREADY_EXISTS)
 					{
 						_dir = _dir + "/" + cleanFolder;
-						Menu::currentop = 6;
+						s_vehSaverCacheDirty = true;
+						Menu::currentop = 1;
 						Game::Print::PrintBottomLeft("Folder ~b~created~s~.");
 					}
 					else
@@ -2714,11 +2879,7 @@ namespace sub
 				else
 					Game::Print::PrintError_InvalidInput();
 				return;
-				// No OnscreenKeyboard!
 			}
-
-			//if (Menu::currentop > Menu::printingop) Menu::Up();
-			//else if (Menu::currentop <= 0) Menu::Down();
 		}
 		void Sub_VehSaver_InItem()
 		{
@@ -2757,18 +2918,15 @@ namespace sub
 					cleanName.pop_back();
 				while (!cleanName.empty() && cleanName.front() == ' ')
 					cleanName.erase(cleanName.begin());
-				if (cleanName.size() > 4)
-				{
-					std::string tail = cleanName.substr(cleanName.size() - 4);
-					if (tail == ".xml" || tail == ".XML")
-						cleanName.erase(cleanName.size() - 4);
-				}
+				cleanName = VehSaver_StripXmlExt(cleanName);
 				if (!cleanName.empty())
 				{
 					std::string oldPath = _dir + "/" + _name + ".xml";
 					std::string newPath = _dir + "/" + cleanName + ".xml";
 					if (rename(oldPath.c_str(), (newPath).c_str()) == 0)
 					{
+						VehSaver_IndexRemove(_dir, _name);
+						VehSaver_IndexAdd(_dir, cleanName);
 						Game::Print::PrintBottomLeft("File ~b~renamed~s~.");
 						_name = cleanName;
 					}
@@ -2777,9 +2935,6 @@ namespace sub
 				}
 				else
 					Game::Print::PrintError_InvalidInput();
-				//OnscreenKeyboard::State::Set(OnscreenKeyboard::Purpose::RenameVehicleFile, std::string(), 28U, "Enter new name:", _name);
-				//OnscreenKeyboard::State::arg1._ptr = reinterpret_cast<void*>(&_name);
-				//OnscreenKeyboard::State::arg2._ptr = reinterpret_cast<void*>(&_dir);
 			}
 
 			if (bOverwrite)
@@ -2787,15 +2942,21 @@ namespace sub
 				if (isPedInVeh)
 				{
 					VehSaver_SaveToFile(filePath, vehicle);
+					if (does_file_exist(filePath))
+						VehSaver_IndexAdd(_dir, _name);
 				}
 			}
 
 			if (bDelete)
 			{
 				if (remove(filePath.c_str()) == 0)
+				{
+					VehSaver_IndexRemove(_dir, _name);
 					Game::Print::PrintBottomLeft("File ~b~deleted~s~.");
+				}
 				else
 					Game::Print::PrintBottomCentre("~r~Error~s~ deleting file.");
+				s_vehSaverCacheDirty = true;
 				Menu::SetSub_previous();
 				Menu::Up();
 				return;

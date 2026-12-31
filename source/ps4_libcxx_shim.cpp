@@ -9,6 +9,7 @@
 #include <time.h>
 #include <locale.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <orbis/libkernel.h>
 
@@ -328,6 +329,58 @@ BOOL ps4_create_directory(const char* path) {
     }
     g_last_win_err = (DWORD)(*__error());
     return FALSE;
+}
+
+typedef struct {
+    uint32_t d_fileno;
+    uint16_t d_reclen;
+    uint8_t  d_type;
+    uint8_t  d_namlen;
+    char     d_name[256];
+} ps4_orbis_dirent_t;
+
+int ps4_list_dir(const char* path, ps4_dir_entry_cb cb, void* ctx) {
+    if (!path || !*path || !cb) return -1;
+    char norm[512];
+    norm_slashes(path, norm, sizeof(norm));
+    int fd = sceKernelOpen(norm, O_RDONLY, 0);
+    if (fd < 0) return -1;
+
+    char buf[4096];
+    int count = 0;
+    for (;;) {
+        int32_t nread = sceKernelGetdents(fd, buf, (int32_t)sizeof(buf));
+        if (nread < 0) {
+            sceKernelClose(fd);
+            return -1;
+        }
+        if (nread == 0) break;
+
+        int32_t pos = 0;
+        while (pos + 8 <= nread) {
+            const ps4_orbis_dirent_t* d = (const ps4_orbis_dirent_t*)(buf + pos);
+            if (d->d_reclen < 8 || pos + (int32_t)d->d_reclen > nread) break;
+            size_t namlen = d->d_namlen;
+            if (namlen > 0 && namlen < 256 && (size_t)(pos + 8) + namlen <= (size_t)nread) {
+                char name[256];
+                memcpy(name, d->d_name, namlen);
+                name[namlen] = '\0';
+                if (!(name[0] == '.' && (name[1] == '\0' || (name[1] == '.' && name[2] == '\0')))) {
+                    int is_dir = (d->d_type == 4) ? 1 : 0;
+                    if (!is_dir && d->d_type == 0) {
+                        char full[768];
+                        snprintf(full, sizeof(full), "%s/%s", norm, name);
+                        is_dir = ps4_path_is_directory(full);
+                    }
+                    cb(name, is_dir, ctx);
+                    count++;
+                }
+            }
+            pos += (int32_t)d->d_reclen;
+        }
+    }
+    sceKernelClose(fd);
+    return count;
 }
 
 HMODULE ps4_get_module_handle(const char*) {

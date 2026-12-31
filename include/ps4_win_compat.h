@@ -128,6 +128,8 @@ void ps4_sleep_ms(DWORD ms);
 DWORD ps4_get_last_error(void);
 int ps4_path_is_directory(const char* path);
 BOOL ps4_create_directory(const char* path);
+typedef void (*ps4_dir_entry_cb)(const char* name, int is_dir, void* ctx);
+int ps4_list_dir(const char* path, ps4_dir_entry_cb cb, void* ctx);
 HMODULE ps4_get_module_handle(const char* name);
 DWORD ps4_get_module_filename_a(HMODULE mod, LPSTR buf, DWORD sz);
 DWORD ps4_get_module_filename_w(HMODULE mod, LPWSTR buf, DWORD sz);
