@@ -442,8 +442,14 @@ namespace Game
 	}
 
 	//On screen keyboard
+	int g_lastInputBoxStatus = -1;
+	bool g_lastInputBoxWasNull = false;
+
 	std::string InputBox(const std::string& escReturn, int maxChars, std::string titlegxt, std::string preText)
 	{
+		g_lastInputBoxStatus = -1;
+		g_lastInputBoxWasNull = false;
+
 		if (maxChars <= 0)
 			return escReturn;
 		if (preText.size() > static_cast<size_t>(maxChars))
@@ -452,10 +458,12 @@ namespace Game
 		if (UPDATE_ONSCREEN_KEYBOARD() == 0)
 			CANCEL_ONSCREEN_KEYBOARD();
 
-		// Match proven PS4 1.57 call convention: p0=0, non-empty windowTitle
-		DISPLAY_ONSCREEN_KEYBOARD(0, "Menyoo", "", preText.c_str(), "", "", "", maxChars);
+		// Use standard built-in GTA V GXT key and wait one tick before polling
+		DISPLAY_ONSCREEN_KEYBOARD(0, "FMMC_KEY_TIP8", "", preText.c_str(), "", "", "", maxChars);
+		WAIT(0);
 
-		while (UPDATE_ONSCREEN_KEYBOARD() == 0)
+		int kbStatus = 0;
+		while ((kbStatus = UPDATE_ONSCREEN_KEYBOARD()) == 0)
 		{
 			SET_TEXT_FONT(/*GTAfont::Arial*/0);
 			SET_TEXT_SCALE(0.34f, 0.34f);
@@ -492,13 +500,15 @@ namespace Game
 			WAIT(0);
 		}
 
+		g_lastInputBoxStatus = kbStatus;
 		// Only status == 1 means user confirmed input (2 = cancelled, 3 = failed)
-		if (UPDATE_ONSCREEN_KEYBOARD() != 1)
+		if (kbStatus != 1)
 		{
 			return escReturn;
 		}
 
 		const char* res = GET_ONSCREEN_KEYBOARD_RESULT();
+		g_lastInputBoxWasNull = (res == nullptr);
 		return res ? std::string(res) : escReturn;
 	}
 

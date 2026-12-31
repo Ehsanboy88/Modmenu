@@ -126,6 +126,8 @@ namespace Game
 	}
 
 	//On screen keyboard
+	extern int g_lastInputBoxStatus;
+	extern bool g_lastInputBoxWasNull;
 	std::string InputBox(const std::string& escReturn = "", int maxChars = 64U, std::string titlegxt = "", std::string preText = "");
 
 	//PLAYER_PED_ID()

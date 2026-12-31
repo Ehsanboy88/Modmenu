@@ -2136,6 +2136,7 @@ namespace sub
 				}
 			}
 
+			errno = 0;
 			if (doc.save_file((const char*)filePath.c_str()))
 			{
 				Game::Print::PrintBottomLeft("File ~b~saved~s~.");
@@ -2143,8 +2144,9 @@ namespace sub
 			}
 			else
 			{
-				Game::Print::PrintBottomCentre("~r~Error:~s~ Unable to save file.");
-				ige::myLog << ige::LogType::LOG_ERROR << "Unable to save vehicle.";
+				int saveErr = errno;
+				Game::Print::PrintBottomCentre("~r~Error:~s~ Unable to save file (errno=" + std::to_string(saveErr) + ").");
+				ige::myLog << ige::LogType::LOG_ERROR << "Unable to save vehicle errno=" << saveErr;
 			}
 		}
 		void VehSaver_ReadFromFile(std::string filePath, GTAentity ped)
@@ -2708,7 +2710,7 @@ namespace sub
 			auto vehicle = GET_VEHICLE_PED_IS_USING(ped);
 			bool isPedInVeh = IS_PED_IN_ANY_VEHICLE(ped, 0) || IS_PED_SITTING_IN_ANY_VEHICLE(ped);
 
-			bool save2 = false, bCreateFolderPressed = false, bRefreshPressed = false, savecarvar = false;
+			bool quickSave = false, save2 = false, bCreateFolderPressed = false, bRefreshPressed = false, savecarvar = false;
 
 			const std::string rootVehDir = GetPathffA(Pathff::Vehicle, false);
 			if (_dir.empty() || _dir.rfind(rootVehDir, 0) != 0) _dir = rootVehDir;
@@ -2721,7 +2723,8 @@ namespace sub
 
 			AddTitle("Saved Vehicles");
 
-			AddOption("Save Current Vehicle", save2);
+			AddOption("Quick Save Current Car (Auto Name)", quickSave);
+			AddOption("Save Current Vehicle (Custom Name)", save2);
 			AddOption("Create New Folder", bCreateFolderPressed);
 			AddOption("Refresh Saved List", bRefreshPressed);
 
@@ -2803,6 +2806,51 @@ namespace sub
 				Game::Print::PrintBottomLeft("Found ~b~" + std::to_string(s_vehSaverFiles.size()) + "~s~ saved car(s).");
 			}
 
+			if (quickSave)
+			{
+				if (isPedInVeh)
+				{
+					CreateDirectoryA(GetPathffA(Pathff::Main, false).c_str(), NULL);
+					CreateDirectoryA(GetPathffA(Pathff::Vehicle, false).c_str(), NULL);
+					CreateDirectoryA(_dir.c_str(), NULL);
+
+					std::string base = GTAvehicle(vehicle).Model().VehicleDisplayName(false);
+					std::string safeBase;
+					for (char ch : base)
+					{
+						if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9'))
+							safeBase.push_back((char)toupper((unsigned char)ch));
+						else if (ch == ' ' || ch == '-' || ch == '_')
+							safeBase.push_back('_');
+					}
+					if (safeBase.empty() || safeBase == "CARNOTFOUND") safeBase = "CAR";
+					if (safeBase.size() > 18) safeBase.resize(18);
+
+					std::string autoName = safeBase + "_1";
+					for (int idx = 1; idx <= 999; ++idx)
+					{
+						std::string cand = safeBase + "_" + std::to_string(idx);
+						if (!does_file_exist(_dir + "/" + cand + ".xml"))
+						{
+							autoName = cand;
+							break;
+						}
+					}
+					std::string outPath = _dir + "/" + autoName + ".xml";
+					VehSaver_SaveToFile(outPath, vehicle);
+					if (does_file_exist(outPath))
+					{
+						VehSaver_IndexAdd(_dir, autoName);
+						VehSaver_RefreshCache(_dir);
+						Game::Print::PrintBottomCentre("~g~Saved OK:~s~ " + autoName);
+					}
+				}
+				else
+				{
+					Game::Print::PrintBottomCentre("~r~Error:~s~ Enter a vehicle first.");
+				}
+			}
+
 			if (save2)
 			{
 				if (isPedInVeh)
@@ -2822,6 +2870,8 @@ namespace sub
 					cleanName = VehSaver_StripXmlExt(cleanName);
 					if (!cleanName.empty())
 					{
+						CreateDirectoryA(GetPathffA(Pathff::Main, false).c_str(), NULL);
+						CreateDirectoryA(GetPathffA(Pathff::Vehicle, false).c_str(), NULL);
 						CreateDirectoryA(_dir.c_str(), NULL);
 						std::string outPath = _dir + "/" + cleanName + ".xml";
 						VehSaver_SaveToFile(outPath, vehicle);
@@ -2829,11 +2879,21 @@ namespace sub
 						{
 							VehSaver_IndexAdd(_dir, cleanName);
 							VehSaver_RefreshCache(_dir);
-							Game::Print::PrintBottomLeft("Saved ~b~" + cleanName + "~s~ in list below.");
+							Game::Print::PrintBottomCentre("~g~Saved OK:~s~ " + cleanName);
 						}
 					}
+					else if (Game::g_lastInputBoxStatus == 1)
+					{
+						Game::Print::PrintBottomCentre("~r~KB empty:~s~ use Quick Save above (null=" + std::to_string(Game::g_lastInputBoxWasNull ? 1 : 0) + ")");
+					}
+					else if (Game::g_lastInputBoxStatus == 2)
+					{
+						Game::Print::PrintBottomCentre("~y~Keyboard cancelled (status=2)");
+					}
 					else
-						Game::Print::PrintError_InvalidInput();
+					{
+						Game::Print::PrintBottomCentre("~r~KB error:~s~ status=" + std::to_string(Game::g_lastInputBoxStatus) + " (use Quick Save)");
+					}
 				}
 				else
 				{
