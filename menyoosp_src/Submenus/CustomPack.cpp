@@ -465,7 +465,7 @@ namespace sub
 				IS_PED_SHOOTING(ped) && now >= s_lastBulletTick + 180U)
 			{
 				s_lastBulletTick = now;
-				Vector3_t impactRaw{ 0.0f, 0.0f, 0.0f };
+				Vector3_t impactRaw{};
 				bool hasImpact = GET_PED_LAST_WEAPON_IMPACT_COORD(ped, &impactRaw) != FALSE;
 
 				if (hasImpact && s_moneyBullets)
@@ -545,7 +545,7 @@ namespace sub
 			AddOption("Special Guns & Bullets", null, nullFunc, SUB::CUSTOM_PACK_WEAPONS);
 			AddOption("Player & Extras", null, nullFunc, SUB::CUSTOM_PACK_PLAYER);
 			AddBreak("--- Safe Defaults ---");
-			AddOption("Delete Spawned Ramps & Clones", DeleteSpawnedRampsAndClones);
+			AddOption("Delete Spawned Ramps & Clones", null, DeleteSpawnedRampsAndClones);
 		}
 
 		void Sub_MoneyUnlocks()
