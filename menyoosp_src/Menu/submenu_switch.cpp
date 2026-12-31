@@ -140,6 +140,7 @@ void Menu::submenu_switch()
 	case SUB::SPAWNVEHICLE:						sub::SpawnVehicle_(); break;
 	case SUB::SPAWNVEHICLE_OPTIONS:				sub::SpawnVehicle_Options(); break;
 	case SUB::SPAWNVEHICLE_ALLCATS:				sub::SpawnVehicle_AllCatsSub(); break;
+	case SUB::SPAWNVEHICLE_CURATED:				sub::SpawnVehicle_CuratedSub(); break;
 	case SUB::SPAWNVEHICLE_FAVOURITES:			sub::SpawnVehicle_Favourites(); break;
 	case SUB::FUNNYVEHICLES:					sub::FunnyVehicles_catind::Sub_FunnyVehicles(); break;
 	case SUB::MODSHOP:					sub::ModShop_(); break;

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="ISO-8859-1"?>
+<?xml version='1.0' encoding='ISO-8859-1'?>
 <VehicleList>
 	<Category name="Super">
 		<Vehicle name="PFISTER811" />
@@ -213,6 +213,12 @@
 		<Vehicle name="RAPIDGT4" />
 		<Vehicle name="SENTINEL5" />
 		<Vehicle name="STINGERTT" />
+		<Vehicle name="DRIFTELEGY" />
+		<Vehicle name="DRIFTCOQUETTE" />
+		<Vehicle name="CARTUCCIA" />
+		<Vehicle name="VELENOGT" />
+		<Vehicle name="S95" />
+		<Vehicle name="ESTRIDE" />
 	</Category>
 	<Category name="Muscle">
 		<Vehicle name="DOMINATOR4" />
@@ -310,6 +316,8 @@
 		<Vehicle name="IMPALER6" />
 		<Vehicle name="TAMPA4" />
 		<Vehicle name="VIGERO3" />
+		<Vehicle name="DRIFTDOMINATOR8" />
+		<Vehicle name="ARBITERGT" />
 	</Category>
 	<Category name="SportsClassic">
 		<Vehicle name="Z190" />
@@ -453,6 +461,7 @@
 		<Vehicle name="MINIMUS" />
 		<Vehicle name="SENTINEL6" />
 		<Vehicle name="VORSCHLAGHAMMER" />
+		<Vehicle name="MERULA" />
 	</Category>
 	<Category name="Offroad">
 		<Vehicle name="BRUISER" />
@@ -525,6 +534,8 @@
 		<Vehicle name="RATEL" />
 		<Vehicle name="TERMINUS" />
 		<Vehicle name="YOSEMITE1500" />
+		<Vehicle name="YOSEMITE4" />
+		<Vehicle name="CARACARA3" />
 	</Category>
 	<Category name="SUV">
 		<Vehicle name="ASTRON" />
@@ -575,6 +586,8 @@
 		<Vehicle name="EVERON3" />
 		<Vehicle name="VIVANITE" />
 		<Vehicle name="WOODLANDER" />
+		<Vehicle name="ASTRON2" />
+		<Vehicle name="LANDSTLKR2" />
 	</Category>
 	<Category name="Compact">
 		<Vehicle name="ISSI4" />
@@ -699,6 +712,8 @@
 		<Vehicle name="WASTLNDR" />
 		<Vehicle name="VIVANITE2" />
 		<Vehicle name="WASTELANDER" />
+		<Vehicle name="LAUFER" />
+		<Vehicle name="WARDEN" />
 	</Category>
 	<Category name="Trailer">
 		<Vehicle name="ARMYTANKER" />
@@ -789,6 +804,7 @@
 		<Vehicle name="POLIMPALER5" />
 		<Vehicle name="POLIMPALER6" />
 		<Vehicle name="POLTERMINUS" />
+		<Vehicle name="POLIGNUS" />
 	</Category>
 	<Category name="Motorcycle">
 		<Vehicle name="AKUMA" />
@@ -850,6 +866,7 @@
 		<Vehicle name="ZOMBIEA" />
 		<Vehicle name="ZOMBIEB" />
 		<Vehicle name="PIZZABOY" />
+		<Vehicle name="FAGGION" />
 	</Category>
 	<Category name="Bicycle">
 		<Vehicle name="BMX" />

@@ -208,6 +208,21 @@ namespace sub
 	namespace SpawnVehicle_catind
 	{
 		UINT8 SpawnVehicle_index;
+		UINT8 SpawnVehicle_curated_index = 0;
+
+		struct CuratedVehEntry { const char* label; const char* model; };
+
+		static void AddCuratedPack_(const char* title, UINT8 idx)
+		{
+			bool pressed = false;
+			AddOption(title, pressed, nullFunc, -1, true);
+			if (pressed)
+			{
+				SpawnVehicle_curated_index = idx;
+				dict = title;
+				Menu::SetSub_delayed = SUB::SPAWNVEHICLE_CURATED;
+			}
+		}
 		//std::string type_name;
 		//enum Indices
 
@@ -909,6 +924,12 @@ namespace sub
 		AddOption("Favourites", null, nullFunc, SUB::SPAWNVEHICLE_FAVOURITES);
 		AddOption("Funny Vehicles (Old)", null, nullFunc, SUB::FUNNYVEHICLES);
 
+		AddBreak("---Drift / JDM / Sports---");
+		AddCuratedPack_("Drift Cars (All)", 0);
+		AddCuratedPack_("JDM (Skyline / Evo / Supra)", 1);
+		AddCuratedPack_("Lamborghini & Supercars", 2);
+		AddCuratedPack_("Euro (BMW / Porsche / Ferrari)", 3);
+
 		AddBreak("---Cars---");
 		AddvcatOption_("Super", SUPER);
 		AddvcatOption_("Sports", SPORT);
@@ -1116,6 +1137,181 @@ namespace sub
 			nodeOldLoc.parent().remove_child(nodeOldLoc);
 		}
 		return (doc.save_file((const char*)(GetPathffA(Pathff::Main, true) + xmlAddedVehicleModels).c_str()));
+	}
+
+	void SpawnVehicle_CuratedSub()
+	{
+		using namespace SpawnVehicle_catind;
+
+		static const std::vector<CuratedVehEntry> kDriftCars = {
+			{ "Elegy Retro Custom (DRIFT)", "DRIFTELEGY" },
+			{ "Coquette (DRIFT)", "DRIFTCOQUETTE" },
+			{ "Jester Classic (DRIFT)", "DRIFTJESTER" },
+			{ "Jester RR (DRIFT)", "DRIFTJESTER3" },
+			{ "Euros (DRIFT)", "DRIFTEUROS" },
+			{ "ZR350 (DRIFT)", "DRIFTZR350" },
+			{ "Remus (DRIFT)", "DRIFTREMUS" },
+			{ "RT3000 (DRIFT)", "DRIFTRT3000" },
+			{ "Futo (DRIFT)", "DRIFTFUTO" },
+			{ "Futo GTX (DRIFT)", "DRIFTFUTO2" },
+			{ "FR36 (DRIFT)", "DRIFTFR36" },
+			{ "Chavos V6 (DRIFT)", "DRIFTCHAVOSV6" },
+			{ "Cypher (DRIFT)", "DRIFTCYPHER" },
+			{ "Hardy (DRIFT)", "DRIFTHARDY" },
+			{ "Keitora (DRIFT)", "DRIFTKEITORA" },
+			{ "Cheburek (DRIFT)", "DRIFTCHEBUREK" },
+			{ "Nebula Turbo (DRIFT)", "DRIFTNEBULA" },
+			{ "Sentinel XS (DRIFT)", "DRIFTSENTINEL" },
+			{ "Sentinel Widebody (DRIFT)", "DRIFTSENTINEL2" },
+			{ "Vorschlaghammer (DRIFT)", "DRIFTVORSCHLAG" },
+			{ "Walton L35 (DRIFT)", "DRIFTL352" },
+			{ "Dominator GTT (DRIFT)", "DRIFTDOMINATOR8" },
+			{ "Dominator GT (DRIFT)", "DRIFTDOMINATOR9" },
+			{ "Dominator FX (DRIFT)", "DRIFTDOMINATOR10" },
+			{ "Gauntlet Hellfire (DRIFT)", "DRIFTGAUNTLET4" },
+			{ "Drift Tampa", "DRIFTTAMPA" },
+			{ "Drift Yosemite", "DRIFTYOSEMITE" },
+		};
+
+		static const std::vector<CuratedVehEntry> kJdmCars = {
+			{ "Nissan Skyline GT-R R32 (Elegy Retro)", "ELEGY" },
+			{ "Nissan Skyline GT-R R32 (DRIFT)", "DRIFTELEGY" },
+			{ "Nissan GT-R R35 (Elegy RH8)", "ELEGY2" },
+			{ "Nissan Skyline Hakosuka (Warrener)", "WARRENER" },
+			{ "Nissan Skyline Truck (Warrener HKR)", "WARRENER2" },
+			{ "Nissan 350Z (Euros)", "EUROS" },
+			{ "Nissan 350Z (DRIFT)", "DRIFTEUROS" },
+			{ "Nissan 300ZX (Euros X32)", "EUROSX32" },
+			{ "Nissan 400Z (300R)", "ANNIS300R" },
+			{ "Nissan Silvia S13 (Remus)", "REMUS" },
+			{ "Nissan Silvia S13 (DRIFT)", "DRIFTREMUS" },
+			{ "Mitsubishi Evo X (Kuruma)", "KURUMA" },
+			{ "Mitsubishi Evo X Armored (Kuruma2)", "KURUMA2" },
+			{ "Mitsubishi Eclipse (Penumbra FF)", "PENUMBRA2" },
+			{ "Mitsubishi Eclipse (Penumbra)", "PENUMBRA" },
+			{ "Subaru WRX / Evo (Sultan)", "SULTAN" },
+			{ "Subaru WRX Widebody (Sultan RS)", "SULTANRS" },
+			{ "Subaru Impreza 22B (Sultan Classic)", "SULTAN2" },
+			{ "Subaru WRX Rally (Sultan RS Classic)", "SULTAN3" },
+			{ "Toyota Supra Mk4 (Jester Classic)", "JESTER3" },
+			{ "Toyota Supra Mk4 (DRIFT)", "DRIFTJESTER3" },
+			{ "Toyota Supra Mk5 (Jester RR)", "JESTER4" },
+			{ "Toyota Supra Widebody (Jester RR WB)", "JESTER5" },
+			{ "Toyota AE86 (Futo)", "FUTO" },
+			{ "Toyota AE86 Hatch (Futo GTX)", "FUTO2" },
+			{ "Toyota Celica (Calico GTF)", "CALICO" },
+			{ "Mazda RX-7 (ZR350)", "ZR350" },
+			{ "Mazda RX-7 (DRIFT)", "DRIFTZR350" },
+			{ "Honda S2000 (RT3000)", "RT3000" },
+			{ "Honda S2000 (DRIFT)", "DRIFTRT3000" },
+			{ "Honda NSX (Jester)", "JESTER" },
+			{ "Honda Civic Type R (Sugoi)", "SUGOI" },
+			{ "Honda Civic Hatchback (Kanjo)", "KANJO" },
+			{ "Honda Civic Coupe (Kanjo SJ)", "KANJOSJ" },
+			{ "Lexus RC F (Vectre)", "VECTRE" },
+			{ "Infiniti G35 (FR36)", "FR36" },
+			{ "Kei Truck (Keitora)", "KEITORA" },
+			{ "Kei Truck (DRIFT)", "DRIFTKEITORA" },
+		};
+
+		static const std::vector<CuratedVehEntry> kLamboSuper = {
+			{ "Lamborghini Sesto Elemento (Zentorno)", "ZENTORNO" },
+			{ "Lamborghini Huracan (Tempesta)", "TEMPESTA" },
+			{ "Lamborghini Sian (Ignus)", "IGNUS" },
+			{ "Lamborghini Countach (Torero)", "TORERO" },
+			{ "Lamborghini Countach LPI (Torero XO)", "TORERO2" },
+			{ "Lamborghini Gallardo (Vacca)", "VACCA" },
+			{ "Lamborghini Murcielago (Infernus)", "INFERNUS" },
+			{ "Lamborghini Diablo (Infernus Classic)", "INFERNUS2" },
+			{ "Lamborghini Miura (Monroe)", "MONROE" },
+			{ "Lamborghini Terzo (Tezeract)", "TEZERACT" },
+			{ "Lamborghini Urus (Toros)", "TOROS" },
+			{ "Lamborghini Lykan (Reaper)", "REAPER" },
+			{ "Italdesign Zerouno (Zorrusso)", "ZORRUSSO" },
+			{ "Krieger (AMG One)", "KRIEGER" },
+			{ "Emerus (McLaren Senna)", "EMERUS" },
+			{ "T20 (McLaren P1)", "T20" },
+			{ "Osiris (Pagani Huayra)", "OSIRIS" },
+			{ "Turismo Omaggio", "TURISMO3" },
+			{ "Pipistrello", "PIPISTRELLO" },
+			{ "Suzume", "SUZUME" },
+			{ "Luiva", "LUIVA" },
+			{ "FMJ MK V", "FMJ2" },
+			{ "Xtreme", "XTREME" },
+			{ "Niobe", "NIOBE" },
+			{ "Deveste Eight", "DEVESTE" },
+			{ "Autarch", "AUTARCH" },
+			{ "LM87", "LM87" },
+			{ "Visione", "VISIONE" },
+			{ "X80 Proto", "PROTOTIPO" },
+			{ "Thrax (Bugatti Divo)", "THRAX" },
+			{ "Nero Custom (Bugatti Chiron)", "NERO2" },
+			{ "Banshee GTS", "BANSHEE3" },
+		};
+
+		static const std::vector<CuratedVehEntry> kEuroSports = {
+			{ "BMW M2 (Cypher)", "CYPHER" },
+			{ "BMW M2 (DRIFT)", "DRIFTCYPHER" },
+			{ "BMW M3 E30 (Sentinel Classic)", "SENTINEL3" },
+			{ "BMW M3 E30 WB (Sentinel Widebody)", "SENTINEL4" },
+			{ "BMW M3/M4 (Sentinel XS)", "SENTINEL2" },
+			{ "BMW M3 G80 (Sentinel GTS)", "SENTINEL5" },
+			{ "BMW M5 (Sentinel)", "SENTINEL6" },
+			{ "BMW M3 Touring (Rhinehart)", "RHINEHART" },
+			{ "BMW i8 (SC1 / Niobe)", "NIOBE" },
+			{ "Porsche 911 GT3 (Comet S2)", "COMET6" },
+			{ "Porsche 911 Cabrio (Comet S2 Cab)", "COMET7" },
+			{ "Porsche 911 Classic (Comet Retro)", "COMET3" },
+			{ "Porsche 911 Safari (Comet Safari)", "COMET4" },
+			{ "Porsche 911 SR (Comet SR)", "COMET5" },
+			{ "Porsche Cayman (Growler)", "GROWLER" },
+			{ "Porsche Taycan (Neon)", "NEON" },
+			{ "Porsche 918 (Pfister 811)", "PFISTER811" },
+			{ "Ferrari F40 (Turismo Classic)", "TURISMOCLASSIC" },
+			{ "Ferrari LaFerrari (Turismo R)", "TURISMOR" },
+			{ "Ferrari Testarossa (Cheetah Classic)", "CHEETAH2" },
+			{ "Ferrari 812 (Itali GTO)", "ITALIGTO" },
+			{ "Ferrari SF90 (Itali RSX)", "ITALIRSX" },
+			{ "Ferrari F8 (Furia)", "FURIA" },
+			{ "Ferrari Roma (GTO Stinger TT)", "STINGERTT" },
+			{ "Ferrari California (Carbonizzare)", "CARBONIZZARE" },
+			{ "Audi R8 (10F)", "TENF" },
+			{ "Audi R8 Widebody (10F WB)", "TENF2" },
+			{ "Audi R8 V10 (9F)", "NINEF" },
+			{ "Audi e-tron GT (Omnis e-GT)", "OMNISEGT" },
+			{ "Audi RS3/S4 (Tailgater S)", "TAILGATER2" },
+			{ "Audi RS5 (Drafter)", "DRAFTER" },
+			{ "Mercedes AMG GT (Schlagen GT)", "SCHLAGEN" },
+			{ "Mercedes E-Class V12 (Schafter V12)", "SCHAFTER3" },
+			{ "Mercedes Hammer (Vorschlaghammer)", "VORSCHLAGHAMMER" },
+			{ "Mercedes G63 6x6 (Dubsta 6x6)", "DUBSTA3" },
+		};
+
+		const std::vector<CuratedVehEntry>* list = &kDriftCars;
+		switch (SpawnVehicle_curated_index)
+		{
+		case 0: list = &kDriftCars; break;
+		case 1: list = &kJdmCars; break;
+		case 2: list = &kLamboSuper; break;
+		case 3: list = &kEuroSports; break;
+		default: list = &kDriftCars; break;
+		}
+
+		AddTitle(dict);
+
+		int shown = 0;
+		for (const auto& entry : *list)
+		{
+			Model vehModel = GET_HASH_KEY(entry.model);
+			if (!vehModel.IsInCdImage())
+				continue;
+			AddVSpawnOption_(entry.label, vehModel, Static_241);
+			shown++;
+		}
+		if (shown == 0)
+		{
+			AddOption("No matching DLC models in game", null);
+		}
 	}
 
 	void SpawnVehicle_AllCatsSub()

@@ -34,6 +34,7 @@ namespace sub
 	namespace SpawnVehicle_catind
 	{
 		extern UINT8 SpawnVehicle_index;
+		extern UINT8 SpawnVehicle_curated_index;
 
 		enum Indices
 		{
@@ -58,6 +59,7 @@ namespace sub
 	bool SpawnVehicle_RemoveVehicleModelFromFavourites(GTAmodel::Model vehModel);
 
 	void SpawnVehicle_AllCatsSub();
+	void SpawnVehicle_CuratedSub();
 	void SpawnVehicle_Favourites();
 
 	// Vehicle saver
