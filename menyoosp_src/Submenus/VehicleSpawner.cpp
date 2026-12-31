@@ -1487,9 +1487,9 @@ namespace sub
 
 			// Colours
 			auto nodeVehicleColours = nodeVehicleStuff.append_child("Colours");
-			int mod1a, mod1b, mod1c;
+			int mod1a = 0, mod1b = 0, mod1c = 0;
 			GET_VEHICLE_MOD_COLOR_1(ev.Handle(), &mod1a, &mod1b, &mod1c);
-			int mod2a, mod2b;
+			int mod2a = 0, mod2b = 0;
 			GET_VEHICLE_MOD_COLOR_2(ev.Handle(), &mod2a, &mod2b);
 			bool isPrimaryColourCustom = ev.IsPrimaryColorCustom();
 			bool isSecondaryColourCustom = ev.IsSecondaryColorCustom();
@@ -2077,16 +2077,24 @@ namespace sub
 			//get_all_filenames_with_extension(GetPathffA(Pathff::Vehicle, false), ".xml", vfilnames, false);
 			const std::string rootVehDir = GetPathffA(Pathff::Vehicle, false);
 			if (_dir.empty()) _dir = rootVehDir;
-			CreateDirectoryA(GetPathffA(Pathff::Main, false).c_str(), NULL);
-			CreateDirectoryA(rootVehDir.c_str(), NULL);
 			DIR* dir_point = opendir(_dir.c_str());
-			dirent* entry = dir_point ? readdir(dir_point) : nullptr;
-			while (entry)
+			if (!dir_point)
 			{
-				vfilnames.push_back(entry->d_name);
-				entry = readdir(dir_point);
+				CreateDirectoryA(GetPathffA(Pathff::Main, false).c_str(), NULL);
+				CreateDirectoryA(rootVehDir.c_str(), NULL);
+				CreateDirectoryA(_dir.c_str(), NULL);
+				dir_point = opendir(_dir.c_str());
 			}
-			closedir(dir_point);
+			if (dir_point)
+			{
+				dirent* entry = readdir(dir_point);
+				while (entry)
+				{
+					vfilnames.push_back(entry->d_name);
+					entry = readdir(dir_point);
+				}
+				closedir(dir_point);
+			}
 
 			AddBreak("---Found Files---");
 
@@ -2117,7 +2125,7 @@ namespace sub
 
 				for (auto& filname : vfilnames)
 				{
-					if (filname.front() == '.' || filname.front() == ',')
+					if (filname.empty() || filname.front() == '.' || filname.front() == ',')
 						continue;
 					if (!_searchStr.empty()) { if (boost::to_upper_copy(filname).find(_searchStr) == std::string::npos) continue; }
 
@@ -2203,12 +2211,23 @@ namespace sub
 			if (bCreateFolderPressed)
 			{
 				std::string inputStr = Game::InputBox("", 28U, "Enter folder name:");
-				if (inputStr.length() > 0)
+				std::string cleanFolder;
+				for (char ch : inputStr)
 				{
-					if (CreateDirectoryA((_dir + "/" + inputStr).c_str(), NULL) ||
+					if (ch == '/' || ch == '\\' || ch == ':' || ch == '*' || ch == '?' || ch == '"' || ch == '<' || ch == '>' || ch == '|')
+						continue;
+					cleanFolder.push_back(ch);
+				}
+				while (!cleanFolder.empty() && (cleanFolder.back() == ' ' || cleanFolder.back() == '.'))
+					cleanFolder.pop_back();
+				while (!cleanFolder.empty() && cleanFolder.front() == ' ')
+					cleanFolder.erase(cleanFolder.begin());
+				if (cleanFolder.length() > 0)
+				{
+					if (CreateDirectoryA((_dir + "/" + cleanFolder).c_str(), NULL) ||
 						GetLastError() == ERROR_ALREADY_EXISTS)
 					{
-						_dir = _dir + "/" + inputStr;
+						_dir = _dir + "/" + cleanFolder;
 						Menu::currentop = 6;
 						Game::Print::PrintBottomLeft("Folder ~b~created~s~.");
 					}

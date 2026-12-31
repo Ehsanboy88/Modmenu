@@ -444,10 +444,16 @@ namespace Game
 	//On screen keyboard
 	std::string InputBox(const std::string& escReturn, int maxChars, std::string titlegxt, std::string preText)
 	{
-		preText = preText.substr(0, maxChars);
+		if (maxChars <= 0)
+			return escReturn;
+		if (preText.size() > static_cast<size_t>(maxChars))
+			preText = preText.substr(0, static_cast<size_t>(maxChars));
 
-		//CustomKeyboardText ckt;
-		DISPLAY_ONSCREEN_KEYBOARD(true, "", "", preText.c_str(), "", "", "", maxChars);
+		if (UPDATE_ONSCREEN_KEYBOARD() == 0)
+			CANCEL_ONSCREEN_KEYBOARD();
+
+		// Match proven PS4 1.57 call convention: p0=0, non-empty windowTitle
+		DISPLAY_ONSCREEN_KEYBOARD(0, "Menyoo", "", preText.c_str(), "", "", "", maxChars);
 
 		while (UPDATE_ONSCREEN_KEYBOARD() == 0)
 		{
@@ -461,33 +467,39 @@ namespace Game
 			SET_TEXT_EDGE(0, 0, 0, 0, 0);
 			SET_TEXT_OUTLINE();
 
-			if (DOES_TEXT_LABEL_EXIST(titlegxt.c_str()))
+			if (!titlegxt.empty())
 			{
-				BEGIN_TEXT_COMMAND_DISPLAY_TEXT(titlegxt.c_str());
-			}
-			else
-			{
-				titlegxt = Language::TranslateToSelected(titlegxt);
-				if (titlegxt.length() < 100)
+				if (DOES_TEXT_LABEL_EXIST(titlegxt.c_str()))
 				{
-					BEGIN_TEXT_COMMAND_DISPLAY_TEXT("STRING");
-					ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME(titlegxt.c_str());
+					BEGIN_TEXT_COMMAND_DISPLAY_TEXT(titlegxt.c_str());
 				}
 				else
 				{
-					BEGIN_TEXT_COMMAND_DISPLAY_TEXT("jamyfafi");
-					add_text_component_long_string(titlegxt);
+					titlegxt = Language::TranslateToSelected(titlegxt);
+					if (titlegxt.length() < 100)
+					{
+						BEGIN_TEXT_COMMAND_DISPLAY_TEXT("STRING");
+						ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME(titlegxt.c_str());
+					}
+					else
+					{
+						BEGIN_TEXT_COMMAND_DISPLAY_TEXT("jamyfafi");
+						add_text_component_long_string(titlegxt);
+					}
 				}
+				END_TEXT_COMMAND_DISPLAY_TEXT(0.5f, 0.37f, 0);
 			}
-			END_TEXT_COMMAND_DISPLAY_TEXT(0.5f, 0.37f, 0);
 			WAIT(0);
 		}
-		if (UPDATE_ONSCREEN_KEYBOARD() == 2)
+
+		// Only status == 1 means user confirmed input (2 = cancelled, 3 = failed)
+		if (UPDATE_ONSCREEN_KEYBOARD() != 1)
 		{
 			return escReturn;
 		}
 
-		return GET_ONSCREEN_KEYBOARD_RESULT();
+		const char* res = GET_ONSCREEN_KEYBOARD_RESULT();
+		return res ? std::string(res) : escReturn;
 	}
 
 	//PLAYER_PED_ID()
