@@ -141,7 +141,7 @@ Vector2 menuPos;
 Vector2 g_deltaCursorNormal;
 float OptionY;
 
-INT8 font_title = 7;
+INT8 font_title = 1; // HouseScript (sleek cursive header)
 INT8 font_options = 4;
 INT8 font_selection = 4;
 INT8 font_breaks = 1;
@@ -435,8 +435,8 @@ void Menu::background()
 	}
 
 	// Footer label
-	Game::Print::setupdraw(GTAfont::Arial, Vector2(0.0f, 0.26f), false, false, false, optioncount);
-	Game::Print::drawstring("OptiZark", 0.064f + menuPos.x, scr_rect_Y - 0.0124f + menuPos.y);
+	Game::Print::setupdraw(GTAfont::Italic, Vector2(0.0f, 0.30f), false, false, false, optioncount);
+	Game::Print::drawstring("I_tesoke", 0.064f + menuPos.x, scr_rect_Y - 0.0135f + menuPos.y);
 
 	// Draw option count
 	temp = scr_rect_Y - 0.0124f;
@@ -1147,7 +1147,12 @@ void AddTitle(std::string text)
 
 	FLOAT offset = 0;
 
-	if (length < 15)
+	if (length < 11)
+	{
+		SET_TEXT_SCALE(0.92f, 0.92f);
+		offset = -0.004f;
+	}
+	else if (length < 15)
 		SET_TEXT_SCALE(0.75f, 0.75f);
 	else if (length < 19)
 	{

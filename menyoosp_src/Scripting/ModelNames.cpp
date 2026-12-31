@@ -256,6 +256,8 @@ void PopulateVehicleModelsArray()
 	add_if_missing(&g_vehHashes_HELICOPTER, "CONADA2");
 	add_if_missing(&g_vehHashes_HELICOPTER, "MAVERICK2");
 	add_if_missing(&g_vehHashes_HELICOPTER, "SEASPARROW3");
+	add_if_missing(&g_vehHashes_HELICOPTER, "SPARROW");
+	add_if_missing(&g_vehHashes_HELICOPTER, "SPARROW3");
 	add_if_missing(&g_vehHashes_MOTORCYCLE, "FAGGION");
 	add_if_missing(&g_vehHashes_MOTORCYCLE, "PIZZABOY");
 	add_if_missing(&g_vehHashes_MUSCLE, "ARBITERGT");
@@ -323,6 +325,7 @@ void PopulateVehicleModelsArray()
 	add_if_missing(&g_vehHashes_SERVICE, "WASTELANDER");
 	add_if_missing(&g_vehHashes_SPORT, "BANSHEE3");
 	add_if_missing(&g_vehHashes_SPORT, "CARTUCCIA");
+	add_if_missing(&g_vehHashes_SPORT, "LRCGT");
 	add_if_missing(&g_vehHashes_SPORT, "COQUETTE6");
 	add_if_missing(&g_vehHashes_SPORT, "COUREUR");
 	add_if_missing(&g_vehHashes_SPORT, "DRIFTCOQUETTE");
@@ -358,6 +361,7 @@ void PopulateVehicleModelsArray()
 	add_if_missing(&g_vehHashes_SPORTSCLASSIC, "ITALI2");
 	add_if_missing(&g_vehHashes_SPORTSCLASSIC, "URANUS");
 	add_if_missing(&g_vehHashes_SUPER, "FMJ2");
+	add_if_missing(&g_vehHashes_SUPER, "IGNUS2");
 	add_if_missing(&g_vehHashes_SUPER, "LUIVA");
 	add_if_missing(&g_vehHashes_SUPER, "PIPISTRELLO");
 	add_if_missing(&g_vehHashes_SUPER, "SUZUME");

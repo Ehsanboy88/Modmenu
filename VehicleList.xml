@@ -21,6 +21,7 @@
 		<Vehicle name="FURIA" />
 		<Vehicle name="GP1" />
 		<Vehicle name="IGNUS" />
+		<Vehicle name="IGNUS2" />
 		<Vehicle name="INFERNUS" />
 		<Vehicle name="ITALIGTB" />
 		<Vehicle name="ITALIGTB2" />
@@ -216,6 +217,7 @@
 		<Vehicle name="DRIFTELEGY" />
 		<Vehicle name="DRIFTCOQUETTE" />
 		<Vehicle name="CARTUCCIA" />
+		<Vehicle name="LRCGT" />
 		<Vehicle name="VELENOGT" />
 		<Vehicle name="S95" />
 		<Vehicle name="ESTRIDE" />
@@ -949,6 +951,8 @@
 		<Vehicle name="SKYLIFT" />
 		<Vehicle name="SEASPARROW2" />
 		<Vehicle name="SEASPARROW3" />
+		<Vehicle name="SPARROW" />
+		<Vehicle name="SPARROW3" />
 		<Vehicle name="SUPERVOLITO" />
 		<Vehicle name="SUPERVOLITO2" />
 		<Vehicle name="SWIFT" />

@@ -305,6 +305,8 @@ void Menu::submenu_switch()
 	case SUB::CUSTOM_PACK_VEH:						sub::CustomPack_catind::Sub_VehicleStunts(); break;
 	case SUB::CUSTOM_PACK_WEAPONS:					sub::CustomPack_catind::Sub_SpecialGuns(); break;
 	case SUB::CUSTOM_PACK_PLAYER:					sub::CustomPack_catind::Sub_PlayerExtras(); break;
+	case SUB::CUSTOM_PACK_CARS:						sub::CustomPack_catind::Sub_BeachCustomCars(); break;
+	case SUB::CUSTOM_PACK_FUN:						sub::CustomPack_catind::Sub_BeachFunVehicles(); break;
 	}
 }
 

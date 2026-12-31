@@ -63,6 +63,7 @@ namespace sub
 		// Track spawned entities cleanly so we never exhaust pools
 		static std::vector<Object> s_spawnedRamps;
 		static std::vector<Ped>    s_spawnedClones;
+		static std::vector<Entity> s_spawnedFunExtras;
 		static uint32_t s_lastClearTick = 0;
 		static uint32_t s_lastFixTick = 0;
 		static uint32_t s_lastBulletTick = 0;
@@ -340,7 +341,13 @@ namespace sub
 				if (DOES_ENTITY_EXIST(p)) { DELETE_PED(&p); c++; }
 			}
 			s_spawnedClones.clear();
-			Game::Print::PrintBottomCentre("Deleted ~g~" + std::to_string(r) + "~s~ ramps & ~g~" + std::to_string(c) + "~s~ clones.");
+			int f = 0;
+			for (Entity e : s_spawnedFunExtras)
+			{
+				if (DOES_ENTITY_EXIST(e)) { DETACH_ENTITY(e, TRUE, TRUE); SET_ENTITY_AS_MISSION_ENTITY(e, TRUE, TRUE); DELETE_ENTITY(&e); f++; }
+			}
+			s_spawnedFunExtras.clear();
+			Game::Print::PrintBottomCentre("Deleted ~g~" + std::to_string(r) + "~s~ ramps, ~g~" + std::to_string(c) + "~s~ clones & ~g~" + std::to_string(f) + "~s~ fun props.");
 		}
 
 		static Vector3 CamForwardDir()
@@ -538,14 +545,16 @@ namespace sub
 		void Sub_Main()
 		{
 			AddTitle("Custom Pack");
+			AddOption("Vehicle Mod (23 Custom Cars)", null, nullFunc, SUB::CUSTOM_PACK_CARS);
+			AddOption("Vehicle Fun (10 Beach Specials)", null, nullFunc, SUB::CUSTOM_PACK_FUN);
+			AddOption("All Vehicle Categories (Beach Order)", null, nullFunc, SUB::SPAWNVEHICLE);
 			AddOption("Money & Unlocks", null, nullFunc, SUB::CUSTOM_PACK_MONEY);
-			AddOption("Drift / JDM / Lambo / Euro", null, nullFunc, SUB::SPAWNVEHICLE_CURATED);
 			AddOption("World, IPLs & Ramps", null, nullFunc, SUB::CUSTOM_PACK_WORLD);
 			AddOption("Vehicle Stunts & Torque", null, nullFunc, SUB::CUSTOM_PACK_VEH);
 			AddOption("Special Guns & Bullets", null, nullFunc, SUB::CUSTOM_PACK_WEAPONS);
 			AddOption("Player & Extras", null, nullFunc, SUB::CUSTOM_PACK_PLAYER);
 			AddBreak("--- Safe Defaults ---");
-			AddOption("Delete Spawned Ramps & Clones", null, DeleteSpawnedRampsAndClones);
+			AddOption("Clear Ramps, Clones & Fun Props", null, DeleteSpawnedRampsAndClones);
 		}
 
 		void Sub_MoneyUnlocks()
@@ -738,6 +747,234 @@ namespace sub
 				{
 					Game::Print::PrintBottomCentre("No nearby ped found.");
 				}
+			}
+		}
+
+		// =========================================================================
+		// BeachMenu157 / WildeModz "Custom Cars" (exact 23 presets from user photo)
+		// =========================================================================
+		struct BeachCustomCarPreset
+		{
+			const char* label;
+			const char* model;
+			int pCol;
+			int sCol;
+			int pearl;
+			int wheelCol;
+			int windowTint;
+			bool armored;
+			bool driftGrip;
+			bool neonOn;
+			BYTE nr, ng, nb;
+			const char* plate;
+		};
+
+		static Vehicle SpawnTunedVehicleBase(const char* modelName, const char* plate, int pCol, int sCol, int pearl, int wheelCol, int tint, bool armored, bool neonOn, BYTE nr, BYTE ng, BYTE nb)
+		{
+			Model m = GET_HASH_KEY(modelName);
+			if (!m.IsInCdImage() || !m.IsVehicle())
+			{
+				Game::Print::PrintBottomCentre(std::string("~r~Model not in game RPF: ") + modelName);
+				return 0;
+			}
+			if (!m.Load(3000))
+			{
+				Game::Print::PrintBottomCentre(std::string("~r~Failed to load model: ") + modelName);
+				return 0;
+			}
+
+			Ped ped = PLAYER_PED_ID();
+			Vector3 pos = GET_ENTITY_COORDS(ped, TRUE);
+			float heading = GET_ENTITY_HEADING(ped);
+
+			if (IS_PED_IN_ANY_VEHICLE(ped, FALSE))
+			{
+				Vehicle oldV = GET_VEHICLE_PED_IS_IN(ped, FALSE);
+				if (DOES_ENTITY_EXIST(oldV))
+				{
+					SET_ENTITY_AS_MISSION_ENTITY(oldV, TRUE, TRUE);
+					DELETE_VEHICLE(&oldV);
+				}
+			}
+
+			Vehicle veh = CREATE_VEHICLE(m.hash, pos.x, pos.y, pos.z + 0.5f, heading, TRUE, TRUE, FALSE);
+			if (!DOES_ENTITY_EXIST(veh))
+				return 0;
+
+			SET_ENTITY_AS_MISSION_ENTITY(veh, TRUE, TRUE);
+			SET_VEHICLE_ON_GROUND_PROPERLY(veh, 5.0f);
+			SET_PED_INTO_VEHICLE(ped, veh, -1);
+			SET_VEHICLE_ENGINE_ON(veh, TRUE, TRUE, FALSE);
+			SET_VEHICLE_DIRT_LEVEL(veh, 0.0f);
+			SET_VEHICLE_HAS_STRONG_AXLES(veh, TRUE);
+
+			SET_VEHICLE_MOD_KIT(veh, 0);
+			const int maxSlots[] = { 11, 12, 13, 15, 16, 0, 1, 2, 3, 4, 6, 7, 10 };
+			for (int slot : maxSlots)
+			{
+				int count = GET_NUM_VEHICLE_MODS(veh, slot);
+				if (count > 0)
+					SET_VEHICLE_MOD(veh, slot, count - 1, FALSE);
+			}
+			TOGGLE_VEHICLE_MOD(veh, 18, TRUE);
+			TOGGLE_VEHICLE_MOD(veh, 22, TRUE);
+			SET_VEHICLE_TYRES_CAN_BURST(veh, FALSE);
+			SET_VEHICLE_COLOURS(veh, pCol, sCol);
+			SET_VEHICLE_EXTRA_COLOURS(veh, pearl, wheelCol);
+			SET_VEHICLE_WINDOW_TINT(veh, tint);
+			SET_VEHICLE_NUMBER_PLATE_TEXT_INDEX(veh, 1);
+			if (plate && plate[0] != '\0')
+				SET_VEHICLE_NUMBER_PLATE_TEXT(veh, plate);
+
+			if (armored)
+			{
+				SET_ENTITY_PROOFS(veh, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE);
+				SET_ENTITY_INVINCIBLE(veh, TRUE);
+			}
+			if (neonOn)
+			{
+				GTAvehicle gv(veh);
+				gv.NeonLightsColour_set(nr, ng, nb);
+				gv.SetNeonLightOn(VehicleNeonLight::Left, true);
+				gv.SetNeonLightOn(VehicleNeonLight::Right, true);
+				gv.SetNeonLightOn(VehicleNeonLight::Front, true);
+				gv.SetNeonLightOn(VehicleNeonLight::Back, true);
+			}
+
+			m.Unload();
+			return veh;
+		}
+
+		void Sub_BeachCustomCars()
+		{
+			static const BeachCustomCarPreset kPresets[] = {
+				{ "Feltzer Armored Mod",   "feltzer2",     12, 12, 70,  0, 1, true,  false, true,  140, 90, 255, "I_TESOKE" },
+				{ "Osiris Armored Mod",    "osiris",       12,  0, 28,  0, 1, true,  false, true,  255, 40,  40, "I_TESOKE" },
+				{ "Adder Armored Mod",     "adder",        12, 12, 111, 0, 1, true,  false, true,  255,255, 255, "I_TESOKE" },
+				{ "Turismo Armored Mod",   "turismor",      2,  0, 27,  0, 1, true,  false, true,  255, 30,  30, "I_TESOKE" },
+				{ "Zentorno Armored Mod",  "zentorno",     12, 92, 92,  0, 1, true,  false, true,  160, 40, 255, "I_TESOKE" },
+				{ "Bullet Armored Mod",    "bullet",        3, 12,  4,  0, 1, true,  false, true,    0,200, 255, "I_TESOKE" },
+				{ "Formula 1 Mod",         "formula",      27,111, 27,  0, 0, false, false, false,   0,  0,   0, "F1-MOD"   },
+				{ "Torero 2 Mod",          "torero2",      89, 12, 88,  0, 1, false, false, true,  255,215,   0, "I_TESOKE" },
+				{ "Comet Mod",             "comet6",        4,  0, 70,  0, 1, false, false, true,    0,180, 255, "I_TESOKE" },
+				{ "Comet Retro Mod",       "comet3",      111, 12, 70,111, 1, false, false, true,    0,160, 255, "I_TESOKE" },
+				{ "Openwheel 2 Mod",       "openwheel2",   12, 27, 27,  0, 0, false, false, false,   0,  0,   0, "F1-PRO"   },
+				{ "Drift Tampa Mod",       "drifttampa",   12, 38, 38,  0, 1, false, true,  true,  255,100,   0, "DRIFT"    },
+				{ "Drift Yosemite Mod",    "driftyosemite",27, 12, 28,  0, 1, false, true,  true,  255, 60,   0, "DRIFT"    },
+				{ "R5 Turbo 2",            "coureur",      64, 27, 70,111, 1, false, false, false,   0,  0,   0, "R5-TURBO" },
+				{ "Nissan Skyline R34",    "elegy",        70,  0, 73,111, 1, false, true,  true,    0,140, 255, "Furious"  },
+				{ "Toyota Supra",          "jester3",      38,  0, 88,111, 1, false, true,  true,    0,255, 100, "Furious"  },
+				{ "Mazda RX 7",            "zr350",        38, 12, 38,  0, 1, false, true,  true,  255, 80,   0, "Furious"  },
+				{ "Dodge Charger",         "dukes3",       12, 12,  0,  0, 1, true,  false, false,   0,  0,   0, "Furious"  },
+				{ "Mitsubishi Eclipse",    "penumbra2",    92,  0, 92,  0, 1, false, false, true,    0,255, 140, "Furious"  },
+				{ "Mitsubishi Evo VII",    "sultan2",       4, 70, 73,111, 1, false, false, true,    0,180, 255, "Furious"  },
+				{ "Bmw M2 v1",             "cypher",       64,  0, 73,  0, 1, false, false, true,    0,140, 255, "BMW-M5"   },
+				{ "Bmw M3 Classic",        "sentinel4",   111, 64,111,111, 1, false, false, true,   80,180, 255, "BMW-M3"   },
+				{ "Bf Club Mod",           "club",         27, 12, 28,111, 1, false, false, true,  255, 50,  50, "I_TESOKE" },
+			};
+
+			AddTitle("Custom Cars (23)");
+			for (const auto& p : kPresets)
+			{
+				bool pressed = false;
+				AddOption(p.label, pressed);
+				if (pressed)
+				{
+					Vehicle v = SpawnTunedVehicleBase(p.model, p.plate, p.pCol, p.sCol, p.pearl, p.wheelCol, p.windowTint, p.armored, p.neonOn, p.nr, p.ng, p.nb);
+					if (v != 0)
+					{
+						if (p.driftGrip)
+							SET_VEHICLE_REDUCE_GRIP(v, TRUE);
+						Game::Print::PrintBottomCentre(std::string("~g~Spawned: ") + p.label);
+					}
+				}
+			}
+		}
+
+		// =========================================================================
+		// BeachMenu157 "Fun Vehicle" (10 prop-attached / special fun cars)
+		// =========================================================================
+		static void AttachFunProp(Vehicle veh, const char* propName, float ox, float oy, float oz, float rx, float ry, float rz, bool collision)
+		{
+			if (!veh || !DOES_ENTITY_EXIST(veh))
+				return;
+			Model pm = GET_HASH_KEY(propName);
+			if (!pm.IsInCdImage() || !pm.Load(2000))
+				return;
+			Vector3 pos = GET_ENTITY_COORDS(veh, TRUE);
+			Object obj = CREATE_OBJECT(pm.hash, pos.x, pos.y, pos.z, TRUE, TRUE, FALSE);
+			if (DOES_ENTITY_EXIST(obj))
+			{
+				SET_ENTITY_AS_MISSION_ENTITY(obj, TRUE, TRUE);
+				ATTACH_ENTITY_TO_ENTITY(obj, veh, 0, ox, oy, oz, rx, ry, rz, FALSE, FALSE, collision, FALSE, 2, TRUE, 0);
+				if (s_spawnedFunExtras.size() >= 20)
+				{
+					Entity old = s_spawnedFunExtras.front();
+					s_spawnedFunExtras.erase(s_spawnedFunExtras.begin());
+					if (DOES_ENTITY_EXIST(old))
+					{
+						DETACH_ENTITY(old, TRUE, TRUE);
+						SET_ENTITY_AS_MISSION_ENTITY(old, TRUE, TRUE);
+						DELETE_ENTITY(&old);
+					}
+				}
+				s_spawnedFunExtras.push_back(obj);
+			}
+			pm.Unload();
+		}
+
+		void Sub_BeachFunVehicles()
+		{
+			AddTitle("Vehicle Fun");
+			bool b0 = false, b1 = false, b2 = false, b3 = false, b4 = false;
+			bool b5 = false, b6 = false, b7 = false, b8 = false, b9 = false;
+			bool bClear = false;
+
+			AddOption("Ramp Truck (Phantom + Barge)", b0);
+			AddOption("Bus Truck (Bus + Ramp)", b1);
+			AddOption("Modded T20 (EMP + Minigun)", b2);
+			AddOption("Snow Scooter (Sanchez + Seashark)", b3);
+			AddOption("Ruiner II Parachute", b4);
+			AddOption("Sofa Car (Dune + Sofa)", b5);
+			AddOption("Wheelchair (Caddy2 + Chair)", b6);
+			AddOption("Bumper Car (Blista + Bumper)", b7);
+			AddOption("Wheelbarrow Bike (Bati)", b8);
+			AddOption("Shopping Trolley Bike (CarbonRS)", b9);
+			AddBreak("--- Cleanup ---");
+			AddOption("Clear Fun Props", bClear);
+
+			if (b0) { Vehicle v = SpawnTunedVehicleBase("phantom", "RAMP", 12, 0, 27, 0, 1, true, true, 255, 100, 0); AttachFunProp(v, "prop_lev_des_barge_01", 0.0f, 3.0f, -0.5f, 0.0f, 0.0f, 90.0f, true); }
+			if (b1) { Vehicle v = SpawnTunedVehicleBase("bus", "BUST", 12, 27, 27, 0, 1, true, false, 0, 0, 0); AttachFunProp(v, "prop_mp_ramp_01", 0.0f, 7.2f, -0.8f, 0.0f, 0.0f, 180.0f, true); }
+			if (b2) { Vehicle v = SpawnTunedVehicleBase("t20", "T20MOD", 12, 12, 70, 0, 1, true, true, 140, 90, 255); AttachFunProp(v, "hei_prop_heist_emp", 0.0f, -1.6f, 0.55f, 0.0f, 0.0f, 0.0f, false); AttachFunProp(v, "prop_minigun_01", 0.0f, 1.3f, 0.55f, 0.0f, 0.0f, 0.0f, false); }
+			if (b3) {
+				Vehicle v = SpawnTunedVehicleBase("sanchez", "SNOW", 111, 70, 70, 111, 0, true, false, 0, 0, 0);
+				if (v) {
+					SET_ENTITY_VISIBLE(v, FALSE, FALSE);
+					Model sm = GET_HASH_KEY("seashark");
+					if (sm.IsInCdImage() && sm.Load(2000)) {
+						Vector3 pos = GET_ENTITY_COORDS(v, TRUE);
+						Vehicle jet = CREATE_VEHICLE(sm.hash, pos.x, pos.y, pos.z, GET_ENTITY_HEADING(v), TRUE, TRUE, FALSE);
+						if (DOES_ENTITY_EXIST(jet)) {
+							SET_ENTITY_AS_MISSION_ENTITY(jet, TRUE, TRUE);
+							ATTACH_ENTITY_TO_ENTITY(jet, v, 0, 0.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, FALSE, FALSE, FALSE, FALSE, 2, TRUE, 0);
+							s_spawnedFunExtras.push_back(jet);
+						}
+						sm.Unload();
+					}
+				}
+			}
+			if (b4) { SpawnTunedVehicleBase("ruiner2", "JUMP", 12, 27, 27, 0, 1, true, true, 255, 0, 0); }
+			if (b5) { Vehicle v = SpawnTunedVehicleBase("dune", "SOFA", 12, 0, 0, 0, 0, true, false, 0, 0, 0); if (v) SET_ENTITY_VISIBLE(v, FALSE, FALSE); AttachFunProp(v, "prop_t_sofa", 0.0f, -0.2f, 0.15f, 0.0f, 0.0f, 180.0f, false); }
+			if (b6) { Vehicle v = SpawnTunedVehicleBase("caddy2", "CHAIR", 111, 0, 0, 0, 0, true, false, 0, 0, 0); if (v) SET_ENTITY_VISIBLE(v, FALSE, FALSE); AttachFunProp(v, "prop_wheelchair_01", 0.0f, -0.1f, 0.1f, 0.0f, 0.0f, 180.0f, false); }
+			if (b7) { Vehicle v = SpawnTunedVehicleBase("blista", "BUMP", 27, 0, 0, 0, 0, true, false, 0, 0, 0); if (v) SET_ENTITY_VISIBLE(v, FALSE, FALSE); AttachFunProp(v, "prop_bumper_car_01", 0.0f, 0.0f, 0.25f, 0.0f, 0.0f, 180.0f, false); }
+			if (b8) { Vehicle v = SpawnTunedVehicleBase("bati", "BARROW", 12, 0, 0, 0, 0, true, false, 0, 0, 0); if (v) SET_ENTITY_VISIBLE(v, FALSE, FALSE); AttachFunProp(v, "prop_wheelbarrow01a", 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false); }
+			if (b9) { Vehicle v = SpawnTunedVehicleBase("carbonrs", "CART", 12, 0, 0, 0, 0, true, false, 0, 0, 0); if (v) SET_ENTITY_VISIBLE(v, FALSE, FALSE); AttachFunProp(v, "prop_rub_trolley01a", 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false); }
+			if (bClear) {
+				for (Entity e : s_spawnedFunExtras) {
+					if (DOES_ENTITY_EXIST(e)) { DETACH_ENTITY(e, TRUE, TRUE); SET_ENTITY_AS_MISSION_ENTITY(e, TRUE, TRUE); DELETE_ENTITY(&e); }
+				}
+				s_spawnedFunExtras.clear();
+				Game::Print::PrintBottomCentre("Cleared attached fun props.");
 			}
 		}
 	}

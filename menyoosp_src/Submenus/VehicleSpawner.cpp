@@ -917,47 +917,54 @@ namespace sub
 		bool spnrandom = 0;
 		bool spawnvehicle_input = 0;
 
-		AddTitle("Vehicles");
+		AddTitle("Vehicle Spawner");
 
-		AddOption("Spawn Settings", null, nullFunc, SUB::SPAWNVEHICLE_OPTIONS);
-		AddOption("Saved Vehicles", null, nullFunc, SUB::VEHICLE_SAVER);
-		AddOption("Favourites", null, nullFunc, SUB::SPAWNVEHICLE_FAVOURITES);
-		AddOption("Funny Vehicles (Old)", null, nullFunc, SUB::FUNNYVEHICLES);
+		// Exact BeachMenu157 (IMG_1369) order + RaiDougie packs
+		AddOption("Vehicle Mod (23 Custom Cars)", null, nullFunc, SUB::CUSTOM_PACK_CARS);
+		AddOption("Vehicle Fun (10 Beach Specials)", null, nullFunc, SUB::CUSTOM_PACK_FUN);
+		AddCuratedPack_("Vehicle Arena (All 34)", 5);
+		AddvcatOption_("Vehicle Sport", SPORT);
+		AddvcatOption_("Vehicle Super", SUPER);
+		AddvcatOption_("Vehicle Coupes", COUPE);
+		AddvcatOption_("Vehicle Compacts", COMPACT);
+		AddvcatOption_("Vehicle Sedans", SEDAN);
+		AddvcatOption_("Vehicle Sports Classics", SPORTSCLASSIC);
+		AddvcatOption_("Vehicle Muscle", MUSCLE);
+		AddvcatOption_("Vehicle SUVs", SUV);
+		AddvcatOption_("Vehicle Vans", VAN);
+		AddCuratedPack_("Vehicle Military & Weaponized", 9);
+		AddvcatOption_("Vehicle Service", SERVICE);
+		AddvcatOption_("Vehicle Trucks", TRUCK);
+		AddvcatOption_("Vehicle Pickups", PICKUP);
+		AddvcatOption_("Vehicle Emergency", EMERGENCY);
+		AddvcatOption_("Vehicle OffRoad", OFFROAD);
+		AddvcatOption_("Vehicle Cycles", BICYCLE);
+		AddvcatOption_("Vehicle Motorcycle", MOTORCYCLE);
+		AddCuratedPack_("Vehicle Formula / Open Wheel", 6);
+		AddCuratedPack_("Vehicle Racer", 10);
+		AddCuratedPack_("Vehicle lowrider & Benny's", 7);
+		AddCuratedPack_("Vehicle CriminalEnterprise & DLC", 4);
 
-		AddBreak("---Drift / JDM / Sports---");
-		AddCuratedPack_("Drift Cars (All)", 0);
+		AddBreak("--- Beach + RaiDougie Special Packs ---");
+		AddCuratedPack_("Drift Cars (All 28)", 0);
 		AddCuratedPack_("JDM (Skyline / Evo / Supra)", 1);
 		AddCuratedPack_("Lamborghini & Supercars", 2);
 		AddCuratedPack_("Euro (BMW / Porsche / Ferrari)", 3);
+		AddCuratedPack_("Police & Law DLC (All 28)", 8);
 
-		AddBreak("---Cars---");
-		AddvcatOption_("Super", SUPER);
-		AddvcatOption_("Sports", SPORT);
-		AddvcatOption_("Sports Classics", SPORTSCLASSIC);
-		AddvcatOption_("Coupes", COUPE);
-		AddvcatOption_("Muscle", MUSCLE);
-		AddvcatOption_("Offroad", OFFROAD);
-		AddvcatOption_("SUVs", SUV);
-		AddvcatOption_("Sedans", SEDAN);
-		AddvcatOption_("Compacts", COMPACT);
-
-		AddBreak("---Industrial---");
-		AddvcatOption_("Pickups", PICKUP);
-		AddvcatOption_("Vans", VAN);
-		AddvcatOption_("Trucks", TRUCK);
-		AddvcatOption_("Services", SERVICE);
-		AddvcatOption_("Trailers", TRAILER);
-		AddvcatOption_("Trains", TRAIN);
-
-		AddBreak("---Others---");
-		AddvcatOption_("Emergency", EMERGENCY);
-		AddvcatOption_("Motorcycles", MOTORCYCLE);
-		AddvcatOption_("Bicycles", BICYCLE);
+		AddBreak("--- Air, Sea & Trailers ---");
 		AddvcatOption_("Planes", PLANE);
 		AddvcatOption_("Helicopters", HELICOPTER);
 		AddvcatOption_("Boats", BOAT);
+		AddvcatOption_("Trailers", TRAILER);
+		AddvcatOption_("Trains", TRAIN);
 		AddvcatOption_("Others", OTHER);
 
+		AddBreak("--- Saved & Tools ---");
+		AddOption("Saved Vehicles", null, nullFunc, SUB::VEHICLE_SAVER);
+		AddOption("Favourites", null, nullFunc, SUB::SPAWNVEHICLE_FAVOURITES);
+		AddOption("Funny Vehicles (Menyoo Old)", null, nullFunc, SUB::FUNNYVEHICLES);
+		AddOption("Spawn Settings", null, nullFunc, SUB::SPAWNVEHICLE_OPTIONS);
 		AddOption("Random Vehicle", spnrandom);
 		AddOption("~b~Input~s~ Model", spawnvehicle_input);
 
@@ -1171,6 +1178,7 @@ namespace sub
 			{ "Gauntlet Hellfire (DRIFT)", "DRIFTGAUNTLET4" },
 			{ "Drift Tampa", "DRIFTTAMPA" },
 			{ "Drift Yosemite", "DRIFTYOSEMITE" },
+			{ "Drift Sentinel Classic WB", "DRIFTSENTINEL2" },
 		};
 
 		static const std::vector<CuratedVehEntry> kJdmCars = {
@@ -1287,30 +1295,301 @@ namespace sub
 			{ "Mercedes G63 6x6 (Dubsta 6x6)", "DUBSTA3" },
 		};
 
+		static const std::vector<CuratedVehEntry> kBeachDlcCars = {
+			{ "Benefactor LRC GT", "LRCGT" },
+			{ "Vapid FMJ MK V", "FMJ2" },
+			{ "Grotti Cartuccia GT", "CARTUCCIA" },
+			{ "Veleno GT", "VELENOGT" },
+			{ "Pfister X-treme", "XTREME" },
+			{ "Progen Luiva", "LUIVA" },
+			{ "Overflod Suzume", "SUZUME" },
+			{ "Grotti GT750", "GT750" },
+			{ "Astrale", "ASTRALE" },
+			{ "Itali 2", "ITALI2" },
+			{ "Weaponized Ignus (PS5)", "IGNUS2" },
+			{ "LSCM Cheetah Classic", "CHEETAH3" },
+			{ "Ubermacht Sentinel GTS", "SENTINEL5" },
+			{ "Sentinel XS4", "SENTINEL6" },
+			{ "Ocelot E-Stride", "ESTRIDE" },
+			{ "Albany Merula", "MERULA" },
+			{ "Benefactor Laufer", "LAUFER" },
+			{ "Warden", "WARDEN" },
+			{ "Annis Hardy", "HARDY" },
+			{ "Annis Drift Hardy", "DRIFTHARDY" },
+			{ "Annis Minimus", "MINIMUS" },
+			{ "Bravado Banshee 3", "BANSHEE3" },
+			{ "Dinka Jester RR Widebody", "JESTER5" },
+			{ "Ubermacht Niobe", "NIOBE" },
+			{ "Overflod Pipistrello", "PIPISTRELLO" },
+			{ "Dewbauchee Rapid GT X", "RAPIDGT4" },
+			{ "Karin S95", "S95" },
+			{ "Imponte Arbiter GT", "ARBITERGT" },
+			{ "Invetero Coquette D5", "COQUETTE5" },
+			{ "Invetero Coquette D6", "COQUETTE6" },
+			{ "Bollokan Envisage", "ENVISAGE" },
+			{ "Enus Paragon S", "PARAGON3" },
+			{ "Bravado Hotring Hellfire", "GAUNTLET6" },
+			{ "Penaud La Coureuse", "COUREUR" },
+			{ "Karin Chavos V6", "CHAVOSV6" },
+			{ "Karin Asterope GZ", "ASTEROPE2" },
+			{ "Vapid Firebolt ASP", "FIREBOLT" },
+			{ "Vapid Uranus LozSpeed", "URANUS" },
+			{ "Declasse Tampa GT", "TAMPA4" },
+			{ "Declasse Vigero ZX Conv", "VIGERO3" },
+			{ "Declasse Impaler SZ", "IMPALER5" },
+			{ "Declasse Impaler LX", "IMPALER6" },
+			{ "Vapid Dominator GT", "DOMINATOR9" },
+			{ "Vapid Dominator FX", "DOMINATOR10" },
+			{ "Bravado Buffalo EVX", "BUFFALO5" },
+			{ "Vapid Clique Wagon", "CLIQUE2" },
+			{ "Albany Brigham", "BRIGHAM" },
+			{ "Vapid Caracara 3", "CARACARA3" },
+			{ "Declasse Yosemite 1500", "YOSEMITE1500" },
+			{ "Declasse Yosemite 4", "YOSEMITE4" },
+			{ "Declasse Walton L35", "L35" },
+			{ "Declasse Walton L35 Stock", "L352" },
+			{ "Maibatsu MonstroCiti", "MONSTROCITI" },
+			{ "BF Ratel", "RATEL" },
+			{ "Canis Terminus", "TERMINUS" },
+			{ "Canis Castigator", "CASTIGATOR" },
+			{ "Woodlander", "WOODLANDER" },
+			{ "Karin Everon RS", "EVERON3" },
+			{ "Vapid Aleutian", "ALEUTIAN" },
+			{ "Pfister Astron Custom", "ASTRON2" },
+			{ "Gallivanter Baller ST-D", "BALLER8" },
+			{ "Albany Cavalcade XL", "CAVALCADE3" },
+			{ "Bravado Dorado", "DORADO" },
+			{ "Dundreary Landstalker XL", "LANDSTLKR2" },
+			{ "Karin Vivanite", "VIVANITE" },
+			{ "Vivanite KnoWay", "VIVANITE2" },
+			{ "Pegassi Faggion", "FAGGION" },
+			{ "Pegassi Pizza Boy", "PIZZABOY" },
+			{ "Sea Sparrow 3", "SEASPARROW3" },
+			{ "Cargobob DH-7", "CARGOBOB5" },
+			{ "Higgins Maverick 2", "MAVERICK2" },
+			{ "Titan 250 D", "TITAN2" },
+			{ "Duster 300-H", "DUSTER2" },
+			{ "F-160 Raiju", "RAIJU" },
+			{ "Streamer 216", "STREAMER216" },
+			{ "Cargo Plane 2", "CARGOPLANE2" },
+			{ "Kei Truck (Keitora)", "KEITORA" },
+			{ "Kei Truck (DRIFT)", "DRIFTKEITORA" },
+			{ "Inductor E-Bike", "INDUCTOR" },
+			{ "Junk Energy Inductor", "INDUCTOR2" },
+		};
+
+		static const std::vector<CuratedVehEntry> kArenaWarsCars = {
+			{ "Apocalypse ZR380", "ZR380" },
+			{ "Future Shock ZR380", "ZR3802" },
+			{ "Nightmare ZR380", "ZR3803" },
+			{ "Apocalypse Slamvan", "SLAMVAN4" },
+			{ "Future Shock Slamvan", "SLAMVAN5" },
+			{ "Nightmare Slamvan", "SLAMVAN6" },
+			{ "Apocalypse Issi", "ISSI4" },
+			{ "Future Shock Issi", "ISSI5" },
+			{ "Nightmare Issi", "ISSI6" },
+			{ "Apocalypse Dominator", "DOMINATOR4" },
+			{ "Future Shock Dominator", "DOMINATOR5" },
+			{ "Nightmare Dominator", "DOMINATOR6" },
+			{ "Apocalypse Sasquatch", "MONSTER3" },
+			{ "Future Shock Sasquatch", "MONSTER4" },
+			{ "Nightmare Sasquatch", "MONSTER5" },
+			{ "Apocalypse Scarab", "SCARAB" },
+			{ "Future Shock Scarab", "SCARAB2" },
+			{ "Nightmare Scarab", "SCARAB3" },
+			{ "Apocalypse Deathbike", "DEATHBIKE" },
+			{ "Future Shock Deathbike", "DEATHBIKE2" },
+			{ "Nightmare Deathbike", "DEATHBIKE3" },
+			{ "Apocalypse Impaler", "IMPALER2" },
+			{ "Future Shock Impaler", "IMPALER3" },
+			{ "Nightmare Impaler", "IMPALER4" },
+			{ "Apocalypse Cerberus", "CERBERUS" },
+			{ "Future Shock Cerberus", "CERBERUS2" },
+			{ "Nightmare Cerberus", "CERBERUS3" },
+			{ "Apocalypse Bruiser", "BRUISER" },
+			{ "Future Shock Bruiser", "BRUISER2" },
+			{ "Nightmare Bruiser", "BRUISER3" },
+			{ "Apocalypse Brutus", "BRUTUS" },
+			{ "Future Shock Brutus", "BRUTUS2" },
+			{ "Apocalypse Imperator", "IMPERATOR" },
+			{ "Future Shock Imperator", "IMPERATOR2" },
+			{ "Nightmare Imperator", "IMPERATOR3" },
+			{ "RC Bandito", "RCBANDITO" },
+		};
+
+		static const std::vector<CuratedVehEntry> kFormulaCars = {
+			{ "PR4 (Formula 1)", "FORMULA" },
+			{ "R88 (Formula 2)", "FORMULA2" },
+			{ "BR8 (Formula 1 Pro)", "OPENWHEEL1" },
+			{ "DR1 (Formula 2 Pro)", "OPENWHEEL2" },
+			{ "Benefactor LM87", "LM87" },
+			{ "Annis S80RR", "S80" },
+			{ "Annis RE-7B", "LE7B" },
+			{ "Progen Tyrus", "TYRUS" },
+			{ "Emperor ETR1", "SHEAVA" },
+			{ "Deveste Eight", "DEVESTE" },
+			{ "Hotring Sabre", "HOTRING" },
+			{ "Hotring Everon", "EVERON2" },
+			{ "Hotring Hellfire", "GAUNTLET6" },
+			{ "Veto Modern (Kart)", "VETO2" },
+		};
+
+		static const std::vector<CuratedVehEntry> kLowriderBennys = {
+			{ "Buccaneer Custom", "BUCCANEER2" },
+			{ "Chino Custom", "CHINO2" },
+			{ "Faction Custom", "FACTION2" },
+			{ "Faction Custom Donk", "FACTION3" },
+			{ "Moonbeam Custom", "MOONBEAM2" },
+			{ "Primo Custom", "PRIMO2" },
+			{ "Sabre Turbo Custom", "SABREGT2" },
+			{ "Slamvan Custom", "SLAMVAN3" },
+			{ "Tornado Custom", "TORNADO5" },
+			{ "Virgo Classic Custom", "VIRGO2" },
+			{ "Voodoo Custom", "VOODOO" },
+			{ "Minivan Custom", "MINIVAN2" },
+			{ "Manana Custom", "MANANA2" },
+			{ "Peyote Custom", "PEYOTE3" },
+			{ "Gauntlet Classic Custom", "GAUNTLET5" },
+			{ "Yosemite Rancher", "YOSEMITE3" },
+			{ "Weevil Custom", "WEEVIL2" },
+			{ "Youga Classic 4x4", "YOUGA3" },
+			{ "Glendale Custom", "GLENDALE2" },
+			{ "Comet Retro Custom", "COMET3" },
+			{ "Elegy Retro Custom", "ELEGY" },
+			{ "Sultan RS", "SULTANRS" },
+			{ "Banshee 900R", "BANSHEE2" },
+		};
+
+		static const std::vector<CuratedVehEntry> kPoliceLawCars = {
+			{ "Police Ignus", "POLIGNUS" },
+			{ "Police Buffalo", "POLBUFFALO" },
+			{ "Police Buffalo 6", "POLBUFFALO6" },
+			{ "Police Caracara", "POLCARACARA" },
+			{ "Police Coquette D10", "POLCOQUETTE4" },
+			{ "Police Dominator FX", "POLDOMINATOR10" },
+			{ "Police Dorado", "POLDORADO" },
+			{ "Police Faction", "POLFACTION2" },
+			{ "Police Gauntlet", "POLGAUNTLET" },
+			{ "Police Greenwood", "POLGREENWOOD" },
+			{ "Police Impaler SZ", "POLIMPALER5" },
+			{ "Police Impaler LX", "POLIMPALER6" },
+			{ "Police Terminus", "POLTERMINUS" },
+			{ "Police Cruiser 5", "POLICE5" },
+			{ "Western Police Bike 2", "POLICEB2" },
+			{ "Police Transporter 3", "POLICET3" },
+			{ "Police Cruiser", "POLICE" },
+			{ "Police Buffalo Classic", "POLICE2" },
+			{ "Police Interceptor", "POLICE3" },
+			{ "Unmarked Cruiser", "POLICE4" },
+			{ "Police Bike", "POLICEB" },
+			{ "Police Rancher", "POLICEOLD1" },
+			{ "Police Roadcruiser", "POLICEOLD2" },
+			{ "Police Transporter", "POLICET" },
+			{ "Police Riot", "RIOT" },
+			{ "RCV Riot Water", "RIOT2" },
+			{ "FIB Buffalo", "FBI" },
+			{ "FIB Granger", "FBI2" },
+			{ "Police Maverick", "POLMAV" },
+		};
+
+		static const std::vector<CuratedVehEntry> kMilitaryWeaponized = {
+			{ "Oppressor Mk II", "OPPRESSOR2" },
+			{ "Oppressor", "OPPRESSOR" },
+			{ "Deluxo (Flying)", "DELUXO" },
+			{ "Toreador (Submarine Car)", "TOREADOR" },
+			{ "Stromberg", "STROMBERG" },
+			{ "Vigilante (Batmobile)", "VIGILANTE" },
+			{ "Scramjet", "SCRAMJET" },
+			{ "Ruiner 2000", "RUINER2" },
+			{ "Insurgent Pickup Custom", "INSURGENT3" },
+			{ "Nightshark", "NIGHTSHARK" },
+			{ "Menacer", "MENACER" },
+			{ "TM-02 Khanjali (Tank)", "KHANJALI" },
+			{ "Rhino Tank", "RHINO" },
+			{ "APC (Amphibious)", "APC" },
+			{ "Half-Track", "HALFTRACK" },
+			{ "Weaponized Tampa", "TAMPA3" },
+			{ "Dune FAV", "DUNE3" },
+			{ "Barrage", "BARRAGE" },
+			{ "Chernobog", "CHERNOBOG" },
+			{ "Terrorbyte", "TERBYTE" },
+			{ "Avenger", "AVENGER" },
+			{ "F-160 Raiju", "RAIJU" },
+			{ "P-996 Lazer", "LAZER" },
+			{ "Hydra", "HYDRA" },
+			{ "Akula (Stealth Heli)", "AKULA" },
+			{ "FH-1 Hunter", "HUNTER" },
+			{ "Savage", "SAVAGE" },
+			{ "Weaponized Conada", "CONADA2" },
+			{ "Weaponized Dinghy", "DINGHY5" },
+			{ "Kurtz 31 Patrol Boat", "PATROLBOAT" },
+			{ "Kosatka (Sub)", "KOSATKA" },
+		};
+
+		static const std::vector<CuratedVehEntry> kRacerTuners = {
+			{ "Issi Sport", "ISSISPORT" },
+			{ "Flash GT", "FLASHGT" },
+			{ "Obey Omnis", "OMNIS" },
+			{ "Tropos Rallye", "TROPOS" },
+			{ "Sultan RS Classic", "SULTAN3" },
+			{ "Calico GTF", "CALICO" },
+			{ "Jester RR", "JESTER4" },
+			{ "Vectre", "VECTRE" },
+			{ "Growler", "GROWLER" },
+			{ "Cypher", "CYPHER" },
+			{ "ZR350", "ZR350" },
+			{ "Euros", "EUROS" },
+			{ "Dominator ASP", "DOMINATOR7" },
+			{ "Dominator GTT", "DOMINATOR8" },
+			{ "Comet S2", "COMET6" },
+			{ "Comet S2 Cabrio", "COMET7" },
+			{ "Previon", "PREVION" },
+			{ "Tailgater S", "TAILGATER2" },
+			{ "Warrener HKR", "WARRENER2" },
+			{ "Remus", "REMUS" },
+			{ "RT3000", "RT3000" },
+			{ "Futo GTX", "FUTO2" },
+		};
+
 		const std::vector<CuratedVehEntry>* list = &kDriftCars;
 		switch (SpawnVehicle_curated_index)
 		{
-		case 0: list = &kDriftCars; break;
-		case 1: list = &kJdmCars; break;
-		case 2: list = &kLamboSuper; break;
-		case 3: list = &kEuroSports; break;
+		case 0:  list = &kDriftCars; break;
+		case 1:  list = &kJdmCars; break;
+		case 2:  list = &kLamboSuper; break;
+		case 3:  list = &kEuroSports; break;
+		case 4:  list = &kBeachDlcCars; break;
+		case 5:  list = &kArenaWarsCars; break;
+		case 6:  list = &kFormulaCars; break;
+		case 7:  list = &kLowriderBennys; break;
+		case 8:  list = &kPoliceLawCars; break;
+		case 9:  list = &kMilitaryWeaponized; break;
+		case 10: list = &kRacerTuners; break;
 		default: list = &kDriftCars; break;
 		}
 
 		AddTitle(dict);
 
 		int shown = 0;
+		int missing = 0;
 		for (const auto& entry : *list)
 		{
 			Model vehModel = GET_HASH_KEY(entry.model);
 			if (!vehModel.IsInCdImage())
+			{
+				missing++;
 				continue;
+			}
 			AddVSpawnOption_(entry.label, vehModel, Static_241);
 			shown++;
 		}
 		if (shown == 0)
 		{
 			AddOption("No matching DLC models in game", null);
+		}
+		else if (missing > 0)
+		{
+			AddBreak("Shown: " + std::to_string(shown) + " | Missing in RPF: " + std::to_string(missing));
 		}
 	}
 

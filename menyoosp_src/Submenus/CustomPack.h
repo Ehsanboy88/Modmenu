@@ -17,5 +17,7 @@ namespace sub
 		void Sub_VehicleStunts();
 		void Sub_SpecialGuns();
 		void Sub_PlayerExtras();
+		void Sub_BeachCustomCars();
+		void Sub_BeachFunVehicles();
 	}
 }

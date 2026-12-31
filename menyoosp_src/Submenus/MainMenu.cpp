@@ -20,7 +20,7 @@ namespace sub
 {
 	void MainMenu()
 	{
-		AddTitle("OptiZarkMenyoo");
+		AddTitle("I_tesoke");
 
 		AddOption("Custom Pack (Beach + RaiDougie)", null, nullFunc, SUB::CUSTOM_PACK);
 		AddOption("Player", null, nullFunc, SUB::PLAYEROPS);
