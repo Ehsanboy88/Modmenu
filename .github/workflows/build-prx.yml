@@ -1,0 +1,87 @@
+name: Build Custom PS4 1.57 Menyoo PRX
+
+on:
+  workflow_dispatch:
+    inputs:
+      debug_log:
+        description: "Enable boot debug log (/data/menyoosp_boot.log)"
+        type: boolean
+        default: false
+
+jobs:
+  build-prx:
+    name: Build OptiZarkMenyoo Custom (.prx)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install LLVM 18 and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends curl tar make git python3 lsb-release wget software-properties-common gnupg
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.asc >/dev/null
+          echo "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-18 main" | sudo tee /etc/apt/sources.list.d/llvm18.list
+          sudo apt-get update || true
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 || sudo apt-get install -y --no-install-recommends clang lld llvm
+          if command -v clang-18 >/dev/null 2>&1; then
+            sudo ln -sf "$(command -v clang-18)" /usr/local/bin/clang
+            sudo ln -sf "$(command -v clang++-18)" /usr/local/bin/clang++
+            sudo ln -sf "$(command -v ld.lld-18)" /usr/local/bin/ld.lld
+            sudo ln -sf "$(command -v llvm-objcopy-18)" /usr/local/bin/llvm-objcopy
+          fi
+          clang --version
+          ld.lld --version
+
+      - name: Download OpenOrbis PS4 Toolchain v0.5.4 (LLVM 18)
+        run: |
+          mkdir -p "$RUNNER_TEMP/OpenOrbis"
+          curl -fsSL "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" -o "$RUNNER_TEMP/oo.tar.gz"
+          tar -xzf "$RUNNER_TEMP/oo.tar.gz" -C "$RUNNER_TEMP/OpenOrbis"
+          ls -la "$RUNNER_TEMP/OpenOrbis"
+          # Support archives with a single top-level folder
+          if [ -d "$RUNNER_TEMP/OpenOrbis/OpenOrbis/PS4Toolchain" ]; then
+            echo "OO_PS4_TOOLCHAIN=$RUNNER_TEMP/OpenOrbis/OpenOrbis/PS4Toolchain" >> "$GITHUB_ENV"
+          elif [ -d "$RUNNER_TEMP/OpenOrbis/PS4Toolchain" ]; then
+            echo "OO_PS4_TOOLCHAIN=$RUNNER_TEMP/OpenOrbis/PS4Toolchain" >> "$GITHUB_ENV"
+          else
+            echo "OO_PS4_TOOLCHAIN=$RUNNER_TEMP/OpenOrbis" >> "$GITHUB_ENV"
+          fi
+
+      - name: Clone and build GoldHEN Plugins SDK
+        run: |
+          git clone --depth 1 https://github.com/GoldHEN/GoldHEN_Plugins_SDK.git "$RUNNER_TEMP/GoldHEN_Plugins_SDK"
+          export OO_PS4_TOOLCHAIN="$OO_PS4_TOOLCHAIN"
+          cd "$RUNNER_TEMP/GoldHEN_Plugins_SDK"
+          make -j"$(nproc)" || make
+          ls -la "$RUNNER_TEMP/GoldHEN_Plugins_SDK" "$RUNNER_TEMP/GoldHEN_Plugins_SDK/build" 2>/dev/null || true
+          echo "GOLDHEN_SDK=$RUNNER_TEMP/GoldHEN_Plugins_SDK" >> "$GITHUB_ENV"
+
+      - name: Build optizarkmenyoo_ps4.prx
+        run: |
+          export OO_PS4_TOOLCHAIN="$OO_PS4_TOOLCHAIN"
+          export GOLDHEN_SDK="$GOLDHEN_SDK"
+          chmod +x "$OO_PS4_TOOLCHAIN/bin/linux/create-fself" 2>/dev/null || true
+          if [ "${{ inputs.debug_log }}" = "true" ]; then
+            make -j"$(nproc)" DEBUG_LOG=1
+          else
+            make -j"$(nproc)" DEBUG_LOG=0
+          fi
+          ls -lh bin/optizarkmenyoo_ps4.prx
+
+      - name: Package PRX + complete 929-vehicle VehicleList.xml
+        run: |
+          mkdir -p dist
+          cp bin/optizarkmenyoo_ps4.prx dist/optizarkmenyoo_ps4.prx
+          cp VehicleList.xml dist/VehicleList.xml
+          sha256sum dist/optizarkmenyoo_ps4.prx dist/VehicleList.xml | tee dist/SHA256SUMS.txt
+          ls -lh dist/
+
+      - name: Upload PS4 PRX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OptiZarkMenyoo-Custom-157-PRX
+          path: dist/
+          retention-days: 30
