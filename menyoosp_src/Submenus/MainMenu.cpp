@@ -22,6 +22,7 @@ namespace sub
 	{
 		AddTitle("OptiZarkMenyoo");
 
+		AddOption("Custom Pack (Beach + RaiDougie)", null, nullFunc, SUB::CUSTOM_PACK);
 		AddOption("Player", null, nullFunc, SUB::PLAYEROPS);
 		AddOption("Network", null, nullFunc, SUB::NETWORKSUB);
 		AddOption("Protections", null, nullFunc, SUB::OZ_PROTECTIONS);

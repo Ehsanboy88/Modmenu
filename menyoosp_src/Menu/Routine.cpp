@@ -8,6 +8,7 @@
 * (at your option) any later version.
 */
 #include "../Submenus/NetworkOptions.h"
+#include "../Submenus/CustomPack.h"
 #include "Routine.h"
 
 #include "../macros.h"
@@ -152,6 +153,7 @@ inline void MenyooMain()
 		if (firstLoop) ps4_boot_log("M15. TickMenyooConfig");
 		TickMenyooConfig();
 		TickRainbowFader();
+		sub::CustomPack_catind::Tick();
 		if (firstLoop) { ps4_boot_log("M16. WAIT(0)"); firstLoop = false; }
 		WAIT(0);
 	}

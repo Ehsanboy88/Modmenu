@@ -52,6 +52,7 @@
 #include "../Submenus/CutscenePlayer.h"
 #include "../Submenus/AnimalRiding.h"
 #include "../Submenus/StatManager.h"
+#include "../Submenus/CustomPack.h"
 
 #include "../Submenus/Spooner/Submenus.h"
 #include "../Submenus/Spooner/Submenus_TaskSequence.h"
@@ -297,6 +298,13 @@ void Menu::submenu_switch()
 	case SUB::SPSTATMANAGER:						sub::SpStatManager_catind::Sub_SpStatManager(); break;
 	case SUB::SPSTATMANAGER_INCHAR:					sub::SpStatManager_catind::Sub_InChar(); break;
 	case SUB::SPSTATMANAGER_INCHAR_INLIST:			sub::SpStatManager_catind::Sub_InChar_InList(); break;
+
+	case SUB::CUSTOM_PACK:							sub::CustomPack_catind::Sub_Main(); break;
+	case SUB::CUSTOM_PACK_MONEY:					sub::CustomPack_catind::Sub_MoneyUnlocks(); break;
+	case SUB::CUSTOM_PACK_WORLD:					sub::CustomPack_catind::Sub_WorldMaps(); break;
+	case SUB::CUSTOM_PACK_VEH:						sub::CustomPack_catind::Sub_VehicleStunts(); break;
+	case SUB::CUSTOM_PACK_WEAPONS:					sub::CustomPack_catind::Sub_SpecialGuns(); break;
+	case SUB::CUSTOM_PACK_PLAYER:					sub::CustomPack_catind::Sub_PlayerExtras(); break;
 	}
 }
 
