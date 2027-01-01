@@ -16,8 +16,6 @@
 #include "../Scripting/GTAvehicle.h"
 #include "../Scripting/Game.h"
 #include "../Scripting/Model.h"
-#include "../Scripting/enums.h"
-#include "../Submenus/Spooner/SpoonerMode.h"
 #include "../Submenus/Teleport/TeleMethods.h"
 #include "../Util/GTAmath.h"
 
@@ -37,34 +35,9 @@ namespace sub
 		static bool s_sideFlipR3 = false;
 		static bool s_vehSuperJumpR3 = false;
 		static bool s_autoFixWash = false;
-		static int  s_torqueMultIdx = 0; // 0=Off, 1=1.5x, 2=2x, 3=4x, 4=8x, 5=16x, 6=32x
-		static const std::vector<std::string> s_torqueLabels{ "Off", "1.5x", "2x", "4x", "8x", "16x", "32x" };
-		static const float s_torqueValues[] = { 1.0f, 1.5f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f };
-
-		// Velora + Crystalis Handling / Drift / Doors / Noclip state (all safely reset when disabled)
-		static bool s_alwaysDrift = false;
-		static int  s_driftSlipIdx = 2; // 0=Off, 1=Low, 2=Medium, 3=Max (valid native range 0..3)
-		static const std::vector<std::string> s_driftSlipLabels{ "0 (Stock)", "1 (Low)", "2 (Drift)", "3 (Max)" };
-		static int  s_topSpeedIdx = 0;
-		static const std::vector<std::string> s_topSpeedLabels{ "Stock", "+25%", "+50%", "+100%", "+200%", "+400%" };
-		static const float s_topSpeedValues[] = { 0.0f, 25.0f, 50.0f, 100.0f, 200.0f, 400.0f };
-		static int  s_downforceIdx = 0; // 0=Off, 1=Street, 2=Track, 3=Glue
-		static const std::vector<std::string> s_downforceLabels{ "Off", "Street", "Track", "Glue" };
-		static const float s_downforceValues[] = { 0.0f, 1.2f, 2.5f, 4.5f };
-		static bool s_vehZeroGrav = false;
-		static bool s_autoUnlockNearby = false;
-		static Vehicle s_lastDriftVeh = 0;
-		static Vehicle s_lastZeroGravVeh = 0;
-		static Vehicle s_lastTopSpeedVeh = 0;
-		static uint32_t s_lastUnlockTick = 0;
-
-		static bool   s_noclip = false;
-		static int    s_noclipSpeedIdx = 1;
-		static const std::vector<std::string> s_noclipSpeedLabels{ "Slow (12)", "Normal (32)", "Fast (75)", "Hyper (170)" };
-		static const float s_noclipSpeeds[] = { 12.0f, 32.0f, 75.0f, 170.0f };
-		static Entity s_noclipEntity = 0;
-		static bool   s_noclipWasOn = false;
-		static bool   s_noclipSavedVisible = true;
+		static int  s_torqueMultIdx = 0; // 0=Off, 1=2x, 2=4x, 3=8x, 4=16x, 5=32x
+		static const std::vector<std::string> s_torqueLabels{ "Off", "2x", "4x", "8x", "16x", "32x" };
+		static const float s_torqueValues[] = { 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f };
 
 		static bool s_moneyBullets = false;
 		static bool s_forceGun = false;
@@ -270,75 +243,9 @@ namespace sub
 
 		static void BypassCasinoCooldown()
 		{
-			// Story + Casino / Lucky Wheel / Chip Limit / Appearance cooldown stats (safe int writes)
 			SetStatInt("MPPLY_CASINO_BAN_TIME", 0);
 			SetStatInt("MP0_H3_COOLDOWN", 0);
 			SetStatInt("MP1_H3_COOLDOWN", 0);
-			SetStatInt("MPPLY_LUCKY_WHEEL_USAGE", 0);
-			SetStatInt("MP0_LUCKY_WHEEL_USAGE", 0);
-			SetStatInt("MP1_LUCKY_WHEEL_USAGE", 0);
-			SetStatInt("MPPLY_CASINO_CHIPS_WON_GD", 0);
-			SetStatInt("MPPLY_CASINO_CHIPS_WONTIM", 0);
-			SetStatInt("MPPLY_CASINO_CHIPS_PUR_GD", 0);
-			SetStatInt("MPPLY_CASINO_CHIPS_PURTIM", 0);
-			SetStatInt("MP0_ALLOW_GENDER_CHANGE", 52);
-			SetStatInt("MP1_ALLOW_GENDER_CHANGE", 52);
-		}
-
-		static void UnlockVehicleDoors(Vehicle veh)
-		{
-			if (!veh || !DOES_ENTITY_EXIST(veh) || !IS_ENTITY_A_VEHICLE(veh)) return;
-			SET_VEHICLE_DOORS_LOCKED(veh, 1); // 1 = CARLOCK_UNLOCKED
-			SET_VEHICLE_DOORS_LOCKED_FOR_ALL_PLAYERS(veh, FALSE);
-			SET_VEHICLE_UNDRIVEABLE(veh, FALSE);
-		}
-
-		static void ApplyChromeWheels(Vehicle veh, bool fullChromeBody)
-		{
-			if (!veh || !DOES_ENTITY_EXIST(veh) || !IS_ENTITY_A_VEHICLE(veh)) return;
-			SET_VEHICLE_MOD_KIT(veh, 0);
-			int pearl = 0, wheelCol = 0;
-			GET_VEHICLE_EXTRA_COLOURS(veh, &pearl, &wheelCol);
-			SET_VEHICLE_EXTRA_COLOURS(veh, fullChromeBody ? 0 : pearl, 120); // 120 = Chrome
-			if (fullChromeBody)
-			{
-				SET_VEHICLE_COLOURS(veh, 120, 120);
-			}
-			SET_VEHICLE_TYRES_CAN_BURST(veh, FALSE);
-		}
-
-		static void ResetHandlingOnVeh(Vehicle veh)
-		{
-			if (!veh || !DOES_ENTITY_EXIST(veh) || !IS_ENTITY_A_VEHICLE(veh)) return;
-			SET_VEHICLE_CHEAT_POWER_INCREASE(veh, 1.0f);
-			MODIFY_VEHICLE_TOP_SPEED(veh, 0.0f);
-			SET_VEHICLE_MAX_SPEED(veh, 0.0f);
-			SET_VEHICLE_REDUCE_GRIP(veh, FALSE);
-			SET_VEHICLE_REDUCE_GRIP_LEVEL(veh, 0);
-			SET_VEHICLE_GRAVITY(veh, TRUE);
-		}
-
-		static void RestoreNoclipEntity()
-		{
-			if (s_noclipEntity != 0 && DOES_ENTITY_EXIST(s_noclipEntity))
-			{
-				FREEZE_ENTITY_POSITION(s_noclipEntity, FALSE);
-				SET_ENTITY_COLLISION(s_noclipEntity, TRUE, TRUE);
-				if (IS_ENTITY_A_PED(s_noclipEntity))
-					SET_PED_CAN_RAGDOLL(s_noclipEntity, TRUE);
-				if (!s_noclipSavedVisible)
-					SET_ENTITY_VISIBLE(s_noclipEntity, FALSE, FALSE);
-			}
-			Ped ped = PLAYER_PED_ID();
-			if (DOES_ENTITY_EXIST(ped))
-			{
-				FREEZE_ENTITY_POSITION(ped, FALSE);
-				SET_ENTITY_COLLISION(ped, TRUE, TRUE);
-				SET_PED_CAN_RAGDOLL(ped, TRUE);
-			}
-			s_noclipEntity = 0;
-			s_noclipWasOn = false;
-			s_noclipSavedVisible = true;
 		}
 
 		static void ClearAreaAroundPlayer(float radius)
@@ -517,177 +424,47 @@ namespace sub
 				s_alienWasOn = false;
 			}
 
-			// 4. Vehicle stunts, handling, drift, downforce & auto-unlock
-			Vehicle curVeh = 0;
+			// 4. Vehicle stunts & power
 			if (IS_PED_IN_ANY_VEHICLE(ped, FALSE))
 			{
-				Vehicle v = GET_VEHICLE_PED_IS_IN(ped, FALSE);
-				if (DOES_ENTITY_EXIST(v) && IS_ENTITY_A_VEHICLE(v))
-					curVeh = v;
-			}
-
-			// Safely restore previous vehicle whenever player exits or switches cars
-			if (s_lastTorqueVeh != 0 && (s_lastTorqueVeh != curVeh || s_torqueMultIdx == 0))
-			{
-				if (DOES_ENTITY_EXIST(s_lastTorqueVeh) && IS_ENTITY_A_VEHICLE(s_lastTorqueVeh))
-					SET_VEHICLE_CHEAT_POWER_INCREASE(s_lastTorqueVeh, 1.0f);
-				s_lastTorqueVeh = 0;
-			}
-			if (s_lastTopSpeedVeh != 0 && (s_lastTopSpeedVeh != curVeh || s_topSpeedIdx == 0))
-			{
-				if (DOES_ENTITY_EXIST(s_lastTopSpeedVeh) && IS_ENTITY_A_VEHICLE(s_lastTopSpeedVeh))
+				Vehicle veh = GET_VEHICLE_PED_IS_IN(ped, FALSE);
+				if (DOES_ENTITY_EXIST(veh))
 				{
-					MODIFY_VEHICLE_TOP_SPEED(s_lastTopSpeedVeh, 0.0f);
-					SET_VEHICLE_MAX_SPEED(s_lastTopSpeedVeh, 0.0f);
-				}
-				s_lastTopSpeedVeh = 0;
-			}
-			if (s_lastDriftVeh != 0 && (s_lastDriftVeh != curVeh || !s_alwaysDrift))
-			{
-				if (DOES_ENTITY_EXIST(s_lastDriftVeh) && IS_ENTITY_A_VEHICLE(s_lastDriftVeh))
-				{
-					SET_VEHICLE_REDUCE_GRIP(s_lastDriftVeh, FALSE);
-					SET_VEHICLE_REDUCE_GRIP_LEVEL(s_lastDriftVeh, 0);
-				}
-				s_lastDriftVeh = 0;
-			}
-			if (s_lastZeroGravVeh != 0 && (s_lastZeroGravVeh != curVeh || !s_vehZeroGrav))
-			{
-				if (DOES_ENTITY_EXIST(s_lastZeroGravVeh) && IS_ENTITY_A_VEHICLE(s_lastZeroGravVeh))
-					SET_VEHICLE_GRAVITY(s_lastZeroGravVeh, TRUE);
-				s_lastZeroGravVeh = 0;
-			}
-
-			if (curVeh != 0)
-			{
-				if (s_autoFixWash && now >= s_lastFixTick + 600U)
-				{
-					SET_VEHICLE_FIXED(curVeh);
-					SET_VEHICLE_DIRT_LEVEL(curVeh, 0.0f);
-					s_lastFixTick = now;
-				}
-
-				if (s_torqueMultIdx > 0 && s_torqueMultIdx < static_cast<int>(sizeof(s_torqueValues) / sizeof(s_torqueValues[0])))
-				{
-					SET_VEHICLE_CHEAT_POWER_INCREASE(curVeh, s_torqueValues[s_torqueMultIdx]);
-					s_lastTorqueVeh = curVeh;
-				}
-
-				if (s_topSpeedIdx > 0 && s_topSpeedIdx < static_cast<int>(sizeof(s_topSpeedValues) / sizeof(s_topSpeedValues[0])))
-				{
-					MODIFY_VEHICLE_TOP_SPEED(curVeh, s_topSpeedValues[s_topSpeedIdx]);
-					SET_VEHICLE_MAX_SPEED(curVeh, 0.0f);
-					s_lastTopSpeedVeh = curVeh;
-				}
-
-				if (s_alwaysDrift)
-				{
-					int lvl = (s_driftSlipIdx < 0) ? 0 : (s_driftSlipIdx > 3 ? 3 : s_driftSlipIdx);
-					SET_VEHICLE_REDUCE_GRIP(curVeh, lvl > 0 ? TRUE : FALSE);
-					SET_VEHICLE_REDUCE_GRIP_LEVEL(curVeh, lvl);
-					s_lastDriftVeh = curVeh;
-				}
-
-				if (s_vehZeroGrav)
-				{
-					SET_VEHICLE_GRAVITY(curVeh, FALSE);
-					s_lastZeroGravVeh = curVeh;
-				}
-
-				if (s_downforceIdx > 0 && !s_noclip && !s_vehZeroGrav &&
-					s_downforceIdx < static_cast<int>(sizeof(s_downforceValues) / sizeof(s_downforceValues[0])))
-				{
-					float spd = GET_ENTITY_SPEED(curVeh);
-					if (spd > 6.0f && IS_VEHICLE_ON_ALL_WHEELS(curVeh))
+					if (s_autoFixWash && now >= s_lastFixTick + 600U)
 					{
-						float factor = s_downforceValues[s_downforceIdx];
-						APPLY_FORCE_TO_ENTITY(curVeh, 1, 0.0f, 0.0f, -factor, 0.0f, 0.0f, 0.0f, 0, FALSE, TRUE, TRUE, FALSE, TRUE);
+						SET_VEHICLE_FIXED(veh);
+						SET_VEHICLE_DIRT_LEVEL(veh, 0.0f);
+						s_lastFixTick = now;
+					}
+
+					if (s_torqueMultIdx > 0)
+					{
+						float mult = s_torqueValues[s_torqueMultIdx];
+						SET_VEHICLE_CHEAT_POWER_INCREASE(veh, mult);
+						MODIFY_VEHICLE_TOP_SPEED(veh, mult * 10.0f);
+						s_lastTorqueVeh = veh;
+					}
+					else if (s_lastTorqueVeh != 0)
+					{
+						if (DOES_ENTITY_EXIST(s_lastTorqueVeh))
+						{
+							SET_VEHICLE_CHEAT_POWER_INCREASE(s_lastTorqueVeh, 1.0f);
+							MODIFY_VEHICLE_TOP_SPEED(s_lastTorqueVeh, 0.0f);
+						}
+						s_lastTorqueVeh = 0;
+					}
+
+					if ((s_backFlipR3 || s_frontFlipR3 || s_sideFlipR3 || s_vehSuperJumpR3) &&
+						now >= s_lastR3Tick + 350U &&
+						(IS_CONTROL_JUST_PRESSED(0, kControlR3) || IS_DISABLED_CONTROL_JUST_PRESSED(0, kControlR3)))
+					{
+						if (s_vehSuperJumpR3) ApplyVehFlip(3);
+						else if (s_backFlipR3) ApplyVehFlip(0);
+						else if (s_frontFlipR3) ApplyVehFlip(1);
+						else if (s_sideFlipR3) ApplyVehFlip(2);
+						s_lastR3Tick = now;
 					}
 				}
-
-				if ((s_backFlipR3 || s_frontFlipR3 || s_sideFlipR3 || s_vehSuperJumpR3) &&
-					!s_noclip && !sub::Spooner::SpoonerMode::bEnabled &&
-					Menu::currentsub == SUB::CLOSED &&
-					now >= s_lastR3Tick + 350U &&
-					(IS_CONTROL_JUST_PRESSED(0, kControlR3) || IS_DISABLED_CONTROL_JUST_PRESSED(0, kControlR3)))
-				{
-					if (s_vehSuperJumpR3) ApplyVehFlip(3);
-					else if (s_backFlipR3) ApplyVehFlip(0);
-					else if (s_frontFlipR3) ApplyVehFlip(1);
-					else if (s_sideFlipR3) ApplyVehFlip(2);
-					s_lastR3Tick = now;
-				}
-			}
-
-			// 4b. Auto Unlock Nearby Vehicle (throttled 1.2s)
-			if (s_autoUnlockNearby && now >= s_lastUnlockTick + 1200U)
-			{
-				s_lastUnlockTick = now;
-				Vector3 p = GET_ENTITY_COORDS(ped, TRUE);
-				Vehicle nearVeh = GET_CLOSEST_VEHICLE(p.x, p.y, p.z, 25.0f, 0, 71);
-				if (nearVeh != 0 && DOES_ENTITY_EXIST(nearVeh))
-					UnlockVehicleDoors(nearVeh);
-			}
-
-			// 4c. Smooth Noclip (on foot or inside vehicle; never hijacks menu controls)
-			if (s_noclip)
-			{
-				Entity target = (curVeh != 0) ? static_cast<Entity>(curVeh) : static_cast<Entity>(ped);
-				if (s_noclipEntity != target)
-				{
-					if (s_noclipEntity != 0)
-						RestoreNoclipEntity();
-					s_noclipEntity = target;
-					s_noclipSavedVisible = (IS_ENTITY_VISIBLE(target) != FALSE);
-				}
-				s_noclipWasOn = true;
-
-				FREEZE_ENTITY_POSITION(target, TRUE);
-				SET_ENTITY_COLLISION(target, FALSE, FALSE);
-				if (target == ped)
-					SET_PED_CAN_RAGDOLL(ped, FALSE);
-
-				// Keep frozen in mid-air while menu or Spooner Mode is open; fly freely otherwise
-				if (Menu::currentsub == SUB::CLOSED && !sub::Spooner::SpoonerMode::bEnabled)
-				{
-					float dt = GET_FRAME_TIME();
-					if (dt < 0.001f) dt = 0.016f;
-					if (dt > 0.1f) dt = 0.1f;
-
-					int si = (s_noclipSpeedIdx < 0) ? 0 : (s_noclipSpeedIdx > 3 ? 3 : s_noclipSpeedIdx);
-					float spd = s_noclipSpeeds[si];
-					if (IS_CONTROL_PRESSED(0, INPUT_SPRINT) || IS_DISABLED_CONTROL_PRESSED(0, INPUT_SPRINT))
-						spd *= 2.5f;
-
-					// Disable gameplay movement only (group 0) so R1 + D-Pad Left always works
-					DISABLE_CONTROL_ACTION(0, INPUT_MOVE_LR, TRUE);
-					DISABLE_CONTROL_ACTION(0, INPUT_MOVE_UD, TRUE);
-					DISABLE_CONTROL_ACTION(0, INPUT_VEH_ACCELERATE, TRUE);
-					DISABLE_CONTROL_ACTION(0, INPUT_VEH_BRAKE, TRUE);
-
-					float moveUD = -GET_DISABLED_CONTROL_NORMAL(0, INPUT_MOVE_UD);
-					float moveLR = GET_DISABLED_CONTROL_NORMAL(0, INPUT_MOVE_LR);
-					float moveUp = 0.0f;
-					if (IS_CONTROL_PRESSED(2, INPUT_FRONTEND_RT) || IS_DISABLED_CONTROL_PRESSED(2, INPUT_FRONTEND_RT)) moveUp += 1.0f;
-					if (IS_CONTROL_PRESSED(2, INPUT_FRONTEND_LT) || IS_DISABLED_CONTROL_PRESSED(2, INPUT_FRONTEND_LT)) moveUp -= 1.0f;
-
-					Vector3 camRot = GET_GAMEPLAY_CAM_ROT(2);
-					Vector3 fwd = CamForwardDir();
-					float rz = camRot.z * 0.0174532924f;
-					Vector3 right(std::cos(rz), std::sin(rz), 0.0f);
-
-					Vector3 pos = GET_ENTITY_COORDS(target, TRUE);
-					pos.x += (fwd.x * moveUD + right.x * moveLR) * spd * dt;
-					pos.y += (fwd.y * moveUD + right.y * moveLR) * spd * dt;
-					pos.z += (fwd.z * moveUD + moveUp) * spd * dt;
-
-					SET_ENTITY_COORDS_NO_OFFSET(target, pos.x, pos.y, pos.z, FALSE, FALSE, FALSE);
-					SET_ENTITY_HEADING(target, camRot.z);
-				}
-			}
-			else if (s_noclipWasOn || s_noclipEntity != 0)
-			{
-				RestoreNoclipEntity();
 			}
 
 			// 5. Special Guns & Effect Bullets (throttled so pool cannot overflow)
@@ -771,7 +548,6 @@ namespace sub
 			AddOption("Vehicle Mod (23 Custom Cars)", null, nullFunc, SUB::CUSTOM_PACK_CARS);
 			AddOption("Vehicle Fun (10 Beach Specials)", null, nullFunc, SUB::CUSTOM_PACK_FUN);
 			AddOption("Saved Vehicles (Save / Load)", null, nullFunc, SUB::VEHICLE_SAVER);
-			AddOption("Handling, Drift, Chrome & Doors", null, nullFunc, SUB::CUSTOM_PACK_HANDLING);
 			AddOption("All Vehicle Categories (Beach Order)", null, nullFunc, SUB::SPAWNVEHICLE);
 			AddOption("Money & Unlocks", null, nullFunc, SUB::CUSTOM_PACK_MONEY);
 			AddOption("World, IPLs & Ramps", null, nullFunc, SUB::CUSTOM_PACK_WORLD);
@@ -803,7 +579,7 @@ namespace sub
 			AddOption("Unlock All Car Mods (LSC)", bCarMods);
 			AddOption("Unlock All Weapon Skins & Addons", bWeapSkins);
 			AddOption("Full Health, Armor & Snacks", bSnacks);
-			AddOption("Bypass Casino & Appearance Cooldowns", bCasino);
+			AddOption("Bypass Casino Cooldown", bCasino);
 
 			if (bAdd1M) { AddSpCash(1000000, false); Game::Print::PrintBottomCentre("+$1M added to Story Mode characters."); }
 			if (bAdd10M) { AddSpCash(10000000, false); Game::Print::PrintBottomCentre("+$10M added to Story Mode characters."); }
@@ -821,7 +597,7 @@ namespace sub
 			if (bCarMods) { UnlockCarModsStats(); Game::Print::PrintBottomCentre("All LSC car mods ~g~Unlocked~s~."); }
 			if (bWeapSkins) { UnlockWeaponSkinsStats(); Game::Print::PrintBottomCentre("All weapon skins & addons ~g~Unlocked~s~."); }
 			if (bSnacks) { FillArmorAndSnacks(); Game::Print::PrintBottomCentre("Health, armor & snacks ~g~Refilled~s~."); }
-			if (bCasino) { BypassCasinoCooldown(); Game::Print::PrintBottomCentre("Casino, Wheel, Chips & Appearance cooldowns ~g~Cleared~s~."); }
+			if (bCasino) { BypassCasinoCooldown(); Game::Print::PrintBottomCentre("Casino cooldown ~g~Cleared~s~."); }
 			if (bAll)
 			{
 				MaxSpStats();
@@ -947,19 +723,13 @@ namespace sub
 
 		void Sub_PlayerExtras()
 		{
-			bool bAttack = false, bFill = false, bNcPlus = false, bNcMinus = false;
+			bool bAttack = false, bFill = false;
 			AddTitle("Player & Extras");
-			AddToggle("Noclip (Close Menu: Stick + R2/L2)", s_noclip);
-			AddTexter("Noclip Speed", s_noclipSpeedIdx, s_noclipSpeedLabels, null, bNcPlus, bNcMinus);
-			AddBreak("--- Extras ---");
 			AddToggle("Auto Teleport To Waypoint", s_autoTpWaypoint);
 			AddToggle("Super / Fast Swim (1.49x)", s_superSwim);
 			AddToggle("Alien Mode (Low Gravity)", s_alienMode);
 			AddOption("Full Health & Armor Now", bFill);
 			AddOption("Animal / Ped Attack (Nearest)", bAttack);
-
-			if (bNcPlus && s_noclipSpeedIdx < static_cast<int>(s_noclipSpeedLabels.size()) - 1) s_noclipSpeedIdx++;
-			if (bNcMinus && s_noclipSpeedIdx > 0) s_noclipSpeedIdx--;
 
 			if (bFill) { FillArmorAndSnacks(); Game::Print::PrintBottomCentre("Health, armor & snacks ~g~Refilled~s~."); }
 			if (bAttack)
@@ -1206,160 +976,6 @@ namespace sub
 				}
 				s_spawnedFunExtras.clear();
 				Game::Print::PrintBottomCentre("Cleared attached fun props.");
-			}
-		}
-
-		// =========================================================================
-		// Velora + Crystalis: Handling Editor, Always Drift, Chrome Wheels, Unlock Doors & Noclip
-		// =========================================================================
-		void Sub_HandlingAndDoors()
-		{
-			bool bSlipPlus = false, bSlipMinus = false;
-			bool bTorquePlus = false, bTorqueMinus = false;
-			bool bTopPlus = false, bTopMinus = false;
-			bool bDownPlus = false, bDownMinus = false;
-			bool bChromeWheels = false, bFullChrome = false, bBulletproof = false;
-			bool bPresetDrift = false, bPresetTrack = false, bReset = false;
-			bool bUnlockCur = false, bUnlockNear = false, bOpenDoors = false, bCloseDoors = false;
-			bool bNcPlus = false, bNcMinus = false;
-
-			AddTitle("Handling & Doors");
-			AddBreak("--- Drift & Handling ---");
-			AddToggle("Always Drift (Low Grip Tyres)", s_alwaysDrift);
-			AddTexter("Drift Slip Level (0-3)", s_driftSlipIdx, s_driftSlipLabels, null, bSlipPlus, bSlipMinus);
-			AddTexter("Engine Torque / Power", s_torqueMultIdx, s_torqueLabels, null, bTorquePlus, bTorqueMinus);
-			AddTexter("Top Speed Boost", s_topSpeedIdx, s_topSpeedLabels, null, bTopPlus, bTopMinus);
-			AddTexter("Track Downforce (Glue)", s_downforceIdx, s_downforceLabels, null, bDownPlus, bDownMinus);
-			AddToggle("Zero Gravity Vehicle", s_vehZeroGrav);
-			AddOption("Preset: Drift Tune + Chrome", bPresetDrift);
-			AddOption("Preset: Track Grip + Power", bPresetTrack);
-			AddOption("Reset Vehicle Handling", bReset);
-
-			AddBreak("--- Wheels & Paint ---");
-			AddOption("Chrome Wheels (Color 120)", bChromeWheels);
-			AddOption("Full Chrome Car + Wheels", bFullChrome);
-			AddOption("Bulletproof Tyres", bBulletproof);
-
-			AddBreak("--- Doors ---");
-			AddOption("Unlock Current Car Doors", bUnlockCur);
-			AddOption("Unlock Closest Car (25m)", bUnlockNear);
-			AddToggle("Auto Unlock Nearby Cars", s_autoUnlockNearby);
-			AddOption("Open All Doors", bOpenDoors);
-			AddOption("Close All Doors", bCloseDoors);
-
-			AddBreak("--- Flight ---");
-			AddToggle("Noclip (Foot or Vehicle)", s_noclip);
-			AddTexter("Noclip Speed", s_noclipSpeedIdx, s_noclipSpeedLabels, null, bNcPlus, bNcMinus);
-
-			if (bSlipPlus && s_driftSlipIdx < 3) s_driftSlipIdx++;
-			if (bSlipMinus && s_driftSlipIdx > 0) s_driftSlipIdx--;
-			if (bTorquePlus && s_torqueMultIdx < static_cast<int>(s_torqueLabels.size()) - 1) s_torqueMultIdx++;
-			if (bTorqueMinus && s_torqueMultIdx > 0) s_torqueMultIdx--;
-			if (bTopPlus && s_topSpeedIdx < static_cast<int>(s_topSpeedLabels.size()) - 1) s_topSpeedIdx++;
-			if (bTopMinus && s_topSpeedIdx > 0) s_topSpeedIdx--;
-			if (bDownPlus && s_downforceIdx < static_cast<int>(s_downforceLabels.size()) - 1) s_downforceIdx++;
-			if (bDownMinus && s_downforceIdx > 0) s_downforceIdx--;
-			if (bNcPlus && s_noclipSpeedIdx < static_cast<int>(s_noclipSpeedLabels.size()) - 1) s_noclipSpeedIdx++;
-			if (bNcMinus && s_noclipSpeedIdx > 0) s_noclipSpeedIdx--;
-
-			Ped ped = PLAYER_PED_ID();
-			Vehicle curVeh = (DOES_ENTITY_EXIST(ped) && IS_PED_IN_ANY_VEHICLE(ped, FALSE)) ? GET_VEHICLE_PED_IS_IN(ped, FALSE) : 0;
-
-			if (bPresetDrift)
-			{
-				s_alwaysDrift = true;
-				s_driftSlipIdx = 2;
-				s_torqueMultIdx = 3; // 4x
-				s_topSpeedIdx = 3;   // +100%
-				s_downforceIdx = 0;
-				s_vehZeroGrav = false;
-				if (curVeh != 0 && DOES_ENTITY_EXIST(curVeh)) ApplyChromeWheels(curVeh, false);
-				Game::Print::PrintBottomCentre("Drift Tune + Chrome Wheels ~g~Applied~s~.");
-			}
-			if (bPresetTrack)
-			{
-				s_alwaysDrift = false;
-				s_torqueMultIdx = 4; // 8x
-				s_topSpeedIdx = 4;   // +200%
-				s_downforceIdx = 3;  // Glue
-				s_vehZeroGrav = false;
-				if (curVeh != 0 && DOES_ENTITY_EXIST(curVeh)) SET_VEHICLE_TYRES_CAN_BURST(curVeh, FALSE);
-				Game::Print::PrintBottomCentre("Track Grip + Power ~g~Applied~s~.");
-			}
-			if (bReset)
-			{
-				s_alwaysDrift = false;
-				s_driftSlipIdx = 2;
-				s_torqueMultIdx = 0;
-				s_topSpeedIdx = 0;
-				s_downforceIdx = 0;
-				s_vehZeroGrav = false;
-				if (curVeh != 0 && DOES_ENTITY_EXIST(curVeh)) ResetHandlingOnVeh(curVeh);
-				Game::Print::PrintBottomCentre("Handling ~y~Reset~s~ to stock.");
-			}
-			if (bChromeWheels)
-			{
-				if (curVeh != 0 && DOES_ENTITY_EXIST(curVeh))
-				{
-					ApplyChromeWheels(curVeh, false);
-					Game::Print::PrintBottomCentre("Chrome Wheels ~g~Applied~s~.");
-				}
-				else Game::Print::PrintBottomCentre("~r~Enter a vehicle first.");
-			}
-			if (bFullChrome)
-			{
-				if (curVeh != 0 && DOES_ENTITY_EXIST(curVeh))
-				{
-					ApplyChromeWheels(curVeh, true);
-					Game::Print::PrintBottomCentre("Full Chrome ~g~Applied~s~.");
-				}
-				else Game::Print::PrintBottomCentre("~r~Enter a vehicle first.");
-			}
-			if (bBulletproof)
-			{
-				if (curVeh != 0 && DOES_ENTITY_EXIST(curVeh))
-				{
-					SET_VEHICLE_TYRES_CAN_BURST(curVeh, FALSE);
-					Game::Print::PrintBottomCentre("Bulletproof Tyres ~g~Enabled~s~.");
-				}
-				else Game::Print::PrintBottomCentre("~r~Enter a vehicle first.");
-			}
-			if (bUnlockCur)
-			{
-				if (curVeh != 0 && DOES_ENTITY_EXIST(curVeh))
-				{
-					UnlockVehicleDoors(curVeh);
-					Game::Print::PrintBottomCentre("Current car doors ~g~Unlocked~s~.");
-				}
-				else Game::Print::PrintBottomCentre("~r~Enter a vehicle first.");
-			}
-			if (bUnlockNear)
-			{
-				Vector3 p = GET_ENTITY_COORDS(ped, TRUE);
-				Vehicle nearVeh = GET_CLOSEST_VEHICLE(p.x, p.y, p.z, 25.0f, 0, 71);
-				if (nearVeh != 0 && DOES_ENTITY_EXIST(nearVeh))
-				{
-					UnlockVehicleDoors(nearVeh);
-					Game::Print::PrintBottomCentre("Closest car doors ~g~Unlocked~s~.");
-				}
-				else Game::Print::PrintBottomCentre("No vehicle within 25m.");
-			}
-			if (bOpenDoors)
-			{
-				if (curVeh != 0 && DOES_ENTITY_EXIST(curVeh))
-				{
-					UnlockVehicleDoors(curVeh);
-					for (int d = 0; d < 8; d++) SET_VEHICLE_DOOR_OPEN(curVeh, d, FALSE, FALSE);
-					Game::Print::PrintBottomCentre("All doors ~g~Opened~s~.");
-				}
-			}
-			if (bCloseDoors)
-			{
-				if (curVeh != 0 && DOES_ENTITY_EXIST(curVeh))
-				{
-					for (int d = 0; d < 8; d++) SET_VEHICLE_DOOR_SHUT(curVeh, d, FALSE);
-					Game::Print::PrintBottomCentre("All doors ~y~Closed~s~.");
-				}
 			}
 		}
 	}

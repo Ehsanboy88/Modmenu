@@ -148,7 +148,6 @@ namespace sub
 		AddOption("Teleport Into Closest Vehicle", VehicleOpsTeleportClosestCar_);
 		AddOption("Vehicle Spawner", obj_funny_veh_so_frz__off, nullFunc, SUB::SPAWNVEHICLE);
 		AddOption("Saved Vehicles (Save / Load)", null, nullFunc, SUB::VEHICLE_SAVER);
-		AddOption("Handling, Drift, Chrome & Doors", null, nullFunc, SUB::CUSTOM_PACK_HANDLING);
 		AddOption("Menyoo Customs", VehicleOps_sub_modshop, nullFunc, -1, true);
 		AddOption("Vehicle Weapons", null, nullFunc, SUB::VEHICLEWEAPONS);
 		AddOption("Vehicle Multipliers", null, nullFunc, SUB::VEHICLEMULTIPLIERS);

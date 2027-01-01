@@ -19,6 +19,5 @@ namespace sub
 		void Sub_PlayerExtras();
 		void Sub_BeachCustomCars();
 		void Sub_BeachFunVehicles();
-		void Sub_HandlingAndDoors();
 	}
 }
